@@ -1,0 +1,114 @@
+---
+import star from '../assets/coop/ill-star.png';
+import polygon from '../assets/coop/ill-polygon.png';
+import dot from '../assets/coop/ill-dot.svg';
+import diamond from '../assets/coop/ill-diamond.svg';
+import shineA from '../assets/coop/ill-diamond-shine-a.svg';
+import shineB from '../assets/coop/ill-diamond-shine-b.svg';
+import overlay from '../assets/coop/ill-diamond-overlay.png';
+import frameTop from '../assets/coop/ill-frame-top.svg';
+import frameBottom from '../assets/coop/ill-frame-bottom.svg';
+import frameRight from '../assets/coop/ill-frame-right.svg';
+import frameLeft from '../assets/coop/ill-frame-left.svg';
+import sparkA from '../assets/coop/ill-spark-a.png';
+import sparkB from '../assets/coop/ill-spark-b.png';
+import sparkC from '../assets/coop/ill-spark-c.png';
+
+interface Props { numeral: string }
+const { numeral } = Astro.props;
+
+const diamonds = [
+  { pos: 'top', frame: frameTop },
+  { pos: 'bottom', frame: frameBottom },
+  { pos: 'right', frame: frameRight },
+  { pos: 'left', frame: frameLeft },
+];
+const dots = ['dot--tl', 'dot--tr', 'dot--bl', 'dot--br'];
+const sparks = [
+  { cls: 'spark--top', src: sparkA },
+  { cls: 'spark--bottom', src: sparkB },
+  { cls: 'spark--right', src: sparkA },
+  { cls: 'spark--left', src: sparkC },
+];
+---
+
+<div class="ill" aria-hidden="true">
+  <img class="ill__center" src={star.src} alt="" />
+  <img class="ill__center" src={polygon.src} alt="" />
+  {dots.map((d) => <span class={`ill__dot ${d}`}><img src={dot.src} alt="" /></span>)}
+  <span class="ill__numeral">{numeral}</span>
+  {diamonds.map((d) => (
+    <span class={`ill__diamond diamond--${d.pos}`}>
+      <img src={diamond.src} alt="" />
+      <img class="ill__shine ill__shine--a" src={shineA.src} alt="" />
+      <img class="ill__shine ill__shine--b" src={shineB.src} alt="" />
+      <img src={overlay.src} alt="" />
+      <img src={d.frame.src} alt="" />
+    </span>
+  ))}
+  {sparks.map((s) => <img class={`ill__spark ${s.cls}`} src={s.src.src} alt="" />)}
+</div>
+
+<style>
+  .ill {
+    position: relative;
+    width: var(--illustration-size);
+    height: var(--illustration-size);
+    overflow: hidden;
+  }
+  .ill img { position: absolute; display: block; }
+  .ill__center { width: 88.571%; height: 88.571%; left: 5.714%; top: 5.714%; }
+
+  .ill__dot { position: absolute; width: 5.714%; height: 5.714%; }
+  .ill__dot img { inset: -12.5%; width: 125%; height: 125%; }
+  .dot--tl { left: 15.714%; top: 15.714%; }
+  .dot--tr { left: 78.571%; top: 15.714%; }
+  .dot--bl { left: 15.714%; top: 78.571%; }
+  .dot--br { left: 78.571%; top: 78.571%; }
+
+  .ill__numeral {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: var(--fs-numeral);
+    line-height: var(--lh-tight);
+    color: var(--color-brand);
+    text-transform: uppercase;
+  }
+
+  .ill__diamond { position: absolute; width: 11.429%; height: 11.429%; }
+  .ill__diamond img { inset: 0; width: 100%; height: 100%; }
+  .ill__diamond .ill__shine { width: 50%; height: 50%; mix-blend-mode: overlay; }
+  .ill__shine--a { left: 0; top: 0; transform: rotate(180deg); }
+  .ill__shine--b { left: 50%; top: 50%; }
+  .diamond--top { left: 44.286%; top: 0; }
+  .diamond--bottom { left: 44.286%; bottom: 0; }
+  .diamond--right { right: 0; top: 44.286%; }
+  .diamond--left { left: 0; top: 44.286%; }
+
+  .ill__spark { width: 3.571%; height: 3.571%; }
+  .spark--top { left: 50.357%; top: 0.714%; }
+  .spark--bottom { left: 47.56%; top: 90.3%; transform: rotate(-30deg); }
+  .spark--right { left: 90.714%; top: 44.286%; }
+  .spark--left { left: 6.114%; top: 44.686%; transform: rotate(15deg); }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Hover на картці з цифрою: ілюстрація робить оберт 0 → 360° за годинниковою, цифра лишається рівною
+  gsap.matchMedia().add('(hover: hover) and (prefers-reduced-motion: no-preference)', () => {
+    document.querySelectorAll<HTMLElement>('.ill').forEach((ill) => {
+      const numeral = ill.querySelector('.ill__numeral');
+      let spin: gsap.core.Timeline | undefined;
+      (ill.closest('article') ?? ill).addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType !== 'mouse' || spin?.isActive()) return;
+        spin = gsap.timeline({ defaults: { duration: 1.2, ease: 'power2.inOut' } })
+          .fromTo(ill, { rotation: 0 }, { rotation: 360 }, 0)
+          .fromTo(numeral, { rotation: 0 }, { rotation: -360 }, 0);
+      });
+    });
+  });
+</script>

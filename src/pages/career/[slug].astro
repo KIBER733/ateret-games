@@ -1,0 +1,121 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/navbar.astro';
+import SectionTitle from '../../components/section-title.astro';
+import JobTags from '../../components/job-tags.astro';
+import Share from '../../components/share.astro';
+import Button from '../../components/button.astro';
+import Footer from '../../components/footer.astro';
+import careerAll, { jobTags, jobSalary } from '../../content/career';
+import { t } from '../../i18n';
+
+export function getStaticPaths() {
+  return careerAll.en.jobs.map((job) => ({ params: { slug: job.slug } }));
+}
+
+const career = t(careerAll, Astro.url);
+const job = career.jobs.find((j) => j.slug === Astro.params.slug)!;
+const salary = jobSalary(job, career);
+---
+
+<Layout title={job.title} description={job.description[0]}>
+  <Navbar />
+  <main class="job">
+    <SectionTitle lines={job.title} tag="h1">
+      {salary && <p class="job__salary">{salary}</p>}
+      <div class="job__tags"><JobTags tags={jobTags(job, career)} /></div>
+      <Share />
+    </SectionTitle>
+    <div class="job__info">
+      {career.sections.map((section) => (
+        <section class="job__row">
+          <div class="job__head">
+            <h2 class="job__title">{section.title}</h2>
+            <Image class="job__image" src={section.image} alt="" widths={[445, 890]} sizes="445px" />
+          </div>
+          <ul class="job__list">
+            {job[section.key].map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+      ))}
+    </div>
+    <!-- TODO: Join team — дія з'явиться пізніше -->
+    <Button label={career.button.label} />
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .job {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-40) var(--page-pad) var(--section-gap);
+  }
+  .job__salary {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-300);
+    text-align: center;
+  }
+  .job__tags { display: flex; justify-content: center; max-width: var(--text-max); }
+  .job__tags :global(.job-tags) { justify-content: center; }
+  .job__info { display: flex; flex-direction: column; gap: var(--space-20); width: 100%; }
+  .job__row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding-bottom: var(--space-40);
+  }
+  /* Stroke знизу з градієнтом, як у Values */
+  .job__row::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--stroke-width);
+    background: var(--gradient-line);
+  }
+  .job__head, .job__list { min-width: 0; }
+  .job__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-h3);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+  }
+  /* Мобільні: зображення під заголовком на всю ширину (до 445px); десктоп — 445×445 */
+  .job__head { display: flex; flex-direction: column; gap: var(--space-20); }
+  .job__image { display: none; width: 100%; max-width: var(--values-image-size); height: auto; aspect-ratio: 1; object-fit: cover; }
+  /* Зображення секцій — лише на планшеті й десктопі */
+  @media (min-width: 768px) {
+    .job__image { display: block; }
+  }
+  @media (min-width: 1280px) {
+    .job { gap: var(--space-40); padding-top: var(--space-100); }
+    .job__info { gap: var(--space-40); }
+    .job__row { flex-direction: row; align-items: baseline; gap: var(--space-20); }
+    .job__head, .job__list { flex: 1; }
+  }
+  .job__list { display: flex; flex-direction: column; gap: var(--space-10); margin: 0; padding-left: var(--space-20); color: var(--color-200); }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { magnetic } from '../../scripts/magnetic';
+
+  // Hover мишею на зображеннях секцій: magnetic
+  gsap.matchMedia().add('(hover: hover) and (prefers-reduced-motion: no-preference)', () => {
+    const cleanups = [...document.querySelectorAll<HTMLElement>('.job__image')].map((img) => magnetic(img, 0.15));
+    return () => cleanups.forEach((fn) => fn());
+  });
+</script>

@@ -1,0 +1,46 @@
+---
+import wreath from '../assets/ui/divider-wreath.svg';
+import small from '../assets/ui/divider-decor-small.svg';
+import center from '../assets/ui/divider-decor-center.svg';
+import shineA from '../assets/ui/divider-decor-shine-a.svg';
+import shineB from '../assets/ui/divider-decor-shine-b.svg';
+
+interface Props { type?: 'wreath' | 'decor' }
+const { type = 'wreath' } = Astro.props;
+---
+
+{type === 'wreath' ? (
+  <img class="divider" src={wreath.src} width={wreath.width} height={wreath.height} alt="" aria-hidden="true" />
+) : (
+  <div class="divider divider--decor" aria-hidden="true">
+    <span class="divider__line"></span>
+    <img src={small.src} width={small.width} height={small.height} alt="" />
+    <span class="divider__center">
+      <img src={center.src} width={center.width} height={center.height} alt="" />
+      <img class="divider__shine divider__shine--a" src={shineA.src} alt="" />
+      <img class="divider__shine divider__shine--b" src={shineB.src} alt="" />
+    </span>
+    <img src={small.src} width={small.width} height={small.height} alt="" />
+    <span class="divider__line divider__line--end"></span>
+  </div>
+)}
+
+<style>
+  .divider { display: block; }
+  .divider--decor {
+    display: flex;
+    align-items: center;
+    gap: var(--line-width);
+    width: calc(var(--illustration-size) + var(--space-40) - var(--line-width));
+  }
+  .divider__line {
+    flex: 1;
+    height: var(--line-width);
+    background: linear-gradient(to right, transparent, var(--color-bevel-side));
+  }
+  .divider__line--end { background: linear-gradient(to left, transparent, var(--color-bevel-side)); }
+  .divider__center { position: relative; display: block; }
+  .divider__shine { position: absolute; width: 30%; height: 30%; mix-blend-mode: overlay; }
+  .divider__shine--a { left: 20%; top: 10%; }
+  .divider__shine--b { left: 50%; top: 40%; transform: rotate(180deg); }
+</style>

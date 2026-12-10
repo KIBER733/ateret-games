@@ -1,0 +1,79 @@
+---
+import gameAll from '../content/game';
+import { t } from '../i18n';
+const game = t(gameAll, Astro.url);
+import Button from './button.astro';
+
+const { title, text, placeholder, button, background } = game.newsletter;
+---
+
+<section class="newsletter">
+  <img class="newsletter__bg" src={background.src} alt="" aria-hidden="true" />
+  <h2 class="newsletter__title">{title}</h2>
+  <p class="newsletter__text">{text}</p>
+  <!-- Підписка поки не працює: форма лише зверстана -->
+  <form class="newsletter__form" onsubmit="return false">
+    <input class="newsletter__input" type="email" placeholder={placeholder} aria-label={placeholder} />
+    <Button label={button} />
+  </form>
+</section>
+
+<style>
+  .newsletter {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-40) var(--page-pad);
+    isolation: isolate;
+  }
+  @media (min-width: 1280px) { .newsletter { padding-block: var(--space-100); } }
+  .newsletter__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+  }
+  .newsletter__title {
+    margin: 0;
+    max-width: var(--text-narrow);
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-400);
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .newsletter__text {
+    margin: 0;
+    max-width: var(--text-narrow);
+    color: var(--color-400);
+    text-align: center;
+  }
+  .newsletter__form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+  }
+  .newsletter__input {
+    width: min(var(--newsletter-input-width), 100%);
+    min-width: var(--input-min-width);
+    padding: var(--space-14) var(--space-10);
+    border: 0;
+    border-bottom: var(--stroke-width) solid var(--color-300);
+    background: var(--color-400);
+    color: var(--color-200);
+    font-family: var(--font-body);
+    font-size: var(--fs-input);
+    line-height: var(--lh-input);
+    outline: none;
+  }
+  .newsletter__input::placeholder { color: var(--color-300); }
+</style>

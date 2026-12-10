@@ -1,0 +1,65 @@
+---
+import preloaderAll from '../content/preloader';
+import { t } from '../i18n';
+const preloader = t(preloaderAll, Astro.url);
+---
+
+<div class="preloader" role="status" aria-label={preloader.label} data-logo={preloader.logo.src} data-min={preloader.minTime} data-max={preloader.maxTime}>
+  <canvas class="preloader__logo"></canvas>
+</div>
+
+<style>
+  .preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--color-500);
+  }
+  :global(html[data-preloaded]) .preloader { display: none; }
+  .preloader__logo {
+    width: var(--preloader-logo-size);
+    height: var(--preloader-logo-size);
+    transform: scale(0);
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { initLogoShader, STATES } from '../scripts/logo-shader';
+
+  // Прелоадер як на Framer: логотип з шейдером «Logo Spectrum» з'являється пружиною,
+  // шейдер переходить Start → Progress, потім End — логотип зникає, оверлей тане
+  const root = document.querySelector<HTMLElement>('.preloader')!;
+  const canvas = root.querySelector<HTMLCanvasElement>('.preloader__logo')!;
+
+  if (!document.documentElement.hasAttribute('data-preloaded')) {
+    try { sessionStorage.setItem('preloaded', '1'); } catch {}
+    // Сигнал для появи блоків сторінки (reveal.astro)
+    const done = () => document.dispatchEvent(new Event('preloader:done'));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const loaded = new Promise((r) => (document.readyState === 'complete' ? r(0) : addEventListener('load', r, { once: true })));
+
+    const img = new Image();
+    img.src = root.dataset.logo!;
+    img.decode().then(() => {
+      const shader = initLogoShader(canvas, img);
+      const u = shader?.uniforms ?? {};
+      if (reduce) gsap.set(canvas, { scale: 1 });
+      else {
+        gsap.to(canvas, { scale: 1, duration: 0.8, ease: 'back.out(1.4)' });
+        gsap.to(u, { ...STATES.progress, duration: 1.2, ease: 'power2.inOut' });
+      }
+
+      Promise.all([wait(reduce ? 500 : Number(root.dataset.min)), Promise.race([loaded, wait(Number(root.dataset.max))])]).then(() => {
+        gsap.timeline({ onComplete: () => { shader?.stop(); root.remove(); } })
+          .to(u, { ...STATES.end, duration: reduce ? 0 : 0.8, ease: 'power2.in' }, 0)
+          .to(canvas, { scale: 0, duration: reduce ? 0 : 0.8, ease: 'power2.in' }, 0)
+          .to(root, { opacity: 0, duration: 0.6 }, reduce ? 0 : 0.3)
+          .add(done, reduce ? 0 : 0.3);
+      });
+    }).catch(() => { root.remove(); done(); });
+  }
+</script>

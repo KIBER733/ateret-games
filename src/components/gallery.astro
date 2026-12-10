@@ -1,0 +1,24 @@
+---
+import gameAll from '../content/game';
+import { t } from '../i18n';
+const game = t(gameAll, Astro.url);
+import SectionTitle from './section-title.astro';
+import Carousel from './carousel.astro';
+
+const { title, images } = game.gallery;
+---
+
+<section class="gallery">
+  <SectionTitle lines={title} />
+  <Carousel images={images} label={title} />
+</section>
+
+<style>
+  .gallery {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+  }
+  @media (min-width: 1280px) { .gallery { gap: var(--space-40); } }
+</style>

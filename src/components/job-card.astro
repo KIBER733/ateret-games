@@ -1,0 +1,70 @@
+---
+import IconButton from './icon-button.astro';
+import JobTags from './job-tags.astro';
+import careerAll, { jobTags, jobSalary, type Job } from '../content/career';
+import { getLocale, localize } from '../i18n';
+const locale = getLocale(Astro.url);
+const career = careerAll[locale];
+import arrow from '../assets/ui/ic-arrow-right.svg';
+
+interface Props { job: Job }
+const { job } = Astro.props;
+const salary = jobSalary(job, career);
+---
+
+<a class="job-card" href={localize(`/career/${job.slug}`, locale)}>
+  <span class="job-card__info">
+    <span class="job-card__head">
+      <span class="job-card__title">{job.title}</span>
+      {salary && <span class="job-card__salary">{salary}</span>}
+      <IconButton icon={arrow} label={career.openLabel} decorative />
+    </span>
+    <span class="job-card__chips">
+      {[job.department, ...job.skills].map((chip) => <span class="job-card__chip">{chip}</span>)}
+    </span>
+    <JobTags tags={jobTags(job, career)} />
+  </span>
+</a>
+
+<style>
+  .job-card {
+    display: flex;
+    padding: var(--space-20);
+    background: var(--color-400);
+    border-bottom: var(--stroke-width) solid var(--color-300);
+    color: var(--color-200);
+    text-decoration: none;
+    transition: border-color 0.3s;
+  }
+  .job-card:hover { border-color: var(--color-brand); }
+  /* Шейдер кнопки — при наведенні на всю картку */
+  .job-card:hover :global(.icon-button__shader) { opacity: 1; }
+  .job-card__info { flex: 1; display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
+  .job-card__head { display: flex; align-items: center; gap: var(--space-20); }
+  .job-card__title {
+    flex: 1;
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+  }
+  .job-card__salary { color: var(--color-brand); white-space: nowrap; }
+  .job-card__chips { display: flex; flex-wrap: wrap; gap: var(--space-10); }
+  .job-card__chip {
+    min-width: var(--space-32);
+    padding: var(--space-10);
+    border: var(--stroke-width) solid var(--color-300);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-body);
+  }
+</style>
+
+<script>
+  // Hover на картці запускає шейдер її кнопки
+  document.querySelectorAll<HTMLElement>('.job-card').forEach((card) => {
+    const btn = card.querySelector('.icon-button')!;
+    card.addEventListener('pointerenter', () => btn.dispatchEvent(new PointerEvent('pointerenter')));
+    card.addEventListener('pointerleave', () => btn.dispatchEvent(new PointerEvent('pointerleave')));
+  });
+</script>

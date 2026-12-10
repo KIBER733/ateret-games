@@ -1,0 +1,140 @@
+---
+import { Image } from 'astro:assets';
+import frame from '../assets/ui/member-card-frame.png';
+import IconButton from './icon-button.astro';
+import { networks, type Network } from '../content/social';
+
+interface Props {
+  name: string;
+  role: string;
+  photo: ImageMetadata; // стилізоване зображення — Default (коло)
+  realPhoto: ImageMetadata; // реальне фото — Hover (квадрат)
+  links: Partial<Record<Network, string>>;
+  hidden?: boolean;
+}
+const { name, role, photo, realPhoto, links, hidden } = Astro.props;
+// Показуємо лише ті соцмережі, які є в учасника, у фіксованому порядку
+const items = (Object.keys(networks) as Network[]).filter((k) => links[k]);
+---
+
+<article class="member" tabindex="0" hidden={hidden}>
+  <Image class="member__photo" src={photo} alt={name} widths={[460, 920]} sizes="(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw" />
+  <Image class="member__photo member__photo--real" src={realPhoto} alt="" widths={[460, 920]} sizes="(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw" loading="lazy" />
+  <div class="member__hover">
+    <span class="member__tag">{role}</span>
+    <div class="member__content">
+      {items.length > 0 && (
+        <div class="member__links">
+          {items.map((k) => <IconButton icon={networks[k].icon} label={`${name} — ${networks[k].label}`} href={links[k]} />)}
+        </div>
+      )}
+      <h3 class="member__name">{name}</h3>
+    </div>
+    <img class="member__frame" src={frame.src} alt="" aria-hidden="true" />
+  </div>
+</article>
+
+<style>
+  /* Default: коло зі стилізованим зображенням. Hover: квадрат з реальним фото та інфо */
+  .member {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-round);
+    outline: none;
+    transition: border-radius 0.4s ease, box-shadow 0.4s ease;
+  }
+  /* Відкритий стан: hover (миша), фокус з клавіатури або натискання (.is-open) */
+  .member.is-open, .member:has(:focus-visible), .member:focus-visible {
+    border-radius: 0;
+    box-shadow: var(--shadow);
+  }
+  @media (hover: hover) {
+    .member:hover { border-radius: 0; box-shadow: var(--shadow); }
+  }
+  .member__photo, .member__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+  }
+  .member__photo--real { opacity: 0; transition: opacity 0.4s ease; }
+  .member__hover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-top: var(--space-20);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s ease, visibility 0.4s;
+  }
+  .member.is-open :is(.member__photo--real, .member__hover),
+  .member:has(:focus-visible) :is(.member__photo--real, .member__hover),
+  .member:focus-visible :is(.member__photo--real, .member__hover) {
+    opacity: 1;
+    visibility: visible;
+  }
+  @media (hover: hover) {
+    .member:hover :is(.member__photo--real, .member__hover) { opacity: 1; visibility: visible; }
+  }
+  .member__frame { z-index: 4; pointer-events: none; }
+  .member__tag {
+    position: relative;
+    max-width: 100%;
+    padding: var(--space-10) var(--space-10) var(--space-10) var(--space-20);
+    background: var(--color-brand);
+    color: var(--color-400);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .member__content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    width: 100%;
+    padding: var(--space-20);
+  }
+  .member__content::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, transparent, var(--color-500));
+    opacity: 0.86;
+  }
+  .member__links { display: flex; align-items: center; }
+  .member__name {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+  }
+</style>
+
+<script>
+  // Дотик: натискання відкриває картку (як hover на десктопі), повторне або дотик поза нею — закриває
+  const cards = [...document.querySelectorAll<HTMLElement>('.member')];
+  cards.forEach((card) =>
+    card.addEventListener('click', (e) => {
+      if ((e as PointerEvent).pointerType === 'mouse' || (e.target as Element).closest('a')) return;
+      const open = !card.classList.contains('is-open');
+      cards.forEach((c) => c.classList.toggle('is-open', c === card && open));
+    }),
+  );
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.member')) cards.forEach((c) => c.classList.remove('is-open'));
+  });
+</script>

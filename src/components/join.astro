@@ -1,0 +1,112 @@
+---
+import { Image } from 'astro:assets';
+import joinAll from '../content/join';
+import { t } from '../i18n';
+const join = t(joinAll, Astro.url);
+import Button from './button.astro';
+---
+
+<section class="join">
+  <div class="join__content">
+    <h2 class="join__title">{join.title}</h2>
+    <Button label={join.button.label} />
+  </div>
+  <Image class="join__character" src={join.character.src} alt={join.character.alt} widths={[720, 1080]} sizes="1080px" />
+</section>
+
+<style>
+  .join {
+    position: relative;
+    margin-top: var(--section-gap);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-100) var(--page-pad);
+    overflow: hidden;
+  }
+  .join__content { display: contents; }
+  .join__title { order: 1; }
+  .join__content :global(.button) { order: 3; }
+  @media (min-width: 768px) {
+    .join {
+      height: var(--join-height);
+      display: grid;
+      grid-template-columns: 1375fr 505fr;
+      align-items: center;
+      padding: 0 0 0 var(--space-40);
+    }
+    .join__content { display: flex; }
+  }
+  /* Золоте радіальне світіння (color-dodge, як у макеті) */
+  .join::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 50% 50% at center, var(--color-brand), transparent);
+    mix-blend-mode: color-dodge;
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .join__content {
+      position: relative;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-48);
+    }
+  }
+  .join__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-brand);
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .join__character {
+    position: relative;
+    order: 2;
+    width: 100%;
+    max-width: var(--join-character-mobile);
+    aspect-ratio: 1;
+    object-fit: contain;
+  }
+  @media (min-width: 768px) {
+  .join__character {
+    position: absolute;
+    aspect-ratio: auto;
+    top: 0;
+    left: calc(50% + var(--space-10));
+    width: var(--join-height);
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { magnetic } from '../scripts/magnetic';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Character: з'являється справа (opacity 0 → 1, scale 0 → 1 + слайд) при скролі на секцію
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    gsap.from('.join__character', {
+      opacity: 0,
+      xPercent: 30,
+      scale: 0,
+      duration: 1.2,
+      ease: 'power3.out',
+      scrollTrigger: { trigger: '.join', start: 'top 60%' },
+    });
+  });
+
+  // Hover мишею на персонажі: magnetic — тягнеться за курсором
+  gsap.matchMedia().add('(hover: hover) and (prefers-reduced-motion: no-preference)', () => magnetic(document.querySelector<HTMLElement>('.join__character')!, 0.1));
+</script>

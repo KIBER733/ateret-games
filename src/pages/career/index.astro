@@ -1,0 +1,103 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/navbar.astro';
+import SectionTitle from '../../components/section-title.astro';
+import JobCard from '../../components/job-card.astro';
+import Divider from '../../components/divider.astro';
+import Footer from '../../components/footer.astro';
+import careerAll from '../../content/career';
+import siteAll from '../../content/site';
+import { t } from '../../i18n';
+const career = t(careerAll, Astro.url);
+const { pages } = t(siteAll, Astro.url);
+---
+
+<Layout title={pages.career}>
+  <Navbar />
+  <main class="career">
+    <section class="career__roles">
+      <SectionTitle lines={career.title} tag="h1">
+        <p class="career__description">{career.description}</p>
+      </SectionTitle>
+      <div class="career__jobs">
+        {career.jobs.map((job) => <JobCard job={job} />)}
+      </div>
+    </section>
+    <div class="career__divider"><Divider /></div>
+    <section class="career__growth">
+      <h2 class="career__growth-title">{career.growth.title}</h2>
+      <ul class="career__growth-list">
+        {career.growth.items.map((item) => (
+          <li class="career__growth-item">
+            <div class="career__growth-media"><Image src={item.image} alt="" widths={[460, 920]} sizes="25vw" /></div>
+            <p>{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .career {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+    padding: var(--space-40) var(--page-pad) var(--section-gap);
+  }
+  .career__roles, .career__growth {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+  }
+  .career__description { max-width: var(--text-max); margin: 0; text-align: center; }
+  .career__jobs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    width: 100%;
+    max-width: var(--text-max);
+  }
+  .career__divider { display: flex; justify-content: center; }
+  .career__growth-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-h3);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+    text-align: center;
+  }
+  .career__growth-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-20);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .career__growth-item { display: flex; flex-direction: column; gap: var(--space-20); }
+  .career__growth-media { overflow: hidden; }
+  .career__growth-item img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  /* Hover: невеликий zoom-in, як у картках партнерства */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .career__growth-item img { transition: transform 0.6s ease; }
+    .career__growth-item:hover img { transform: scale(1.05); }
+  }
+  .career__growth-item p { margin: 0; text-align: center; }
+  /* Планшет: 2 в ряд; десктоп: 4 */
+  @media (min-width: 768px) {
+    .career__growth-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1280px) {
+    .career { padding-top: var(--space-100); }
+    .career__roles, .career__growth { gap: var(--space-40); }
+    .career__jobs { gap: var(--space-20); }
+    .career__growth-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+</style>

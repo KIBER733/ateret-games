@@ -1,0 +1,27 @@
+---
+import Divider from './divider.astro';
+
+// H2 секції + декоративний дивайдер під ним. lines — рядки заголовка; slot — вміст між ними
+interface Props { lines: string | string[]; tag?: 'h1' | 'h2' }
+const { lines, tag: Tag = 'h2' } = Astro.props;
+const list = Array.isArray(lines) ? lines : [lines];
+---
+
+<Tag class="section-title">{list.map((line, i) => <>{i > 0 && <br />}{line}</>)}</Tag>
+<slot />
+<Divider type="decor" />
+
+<style>
+  .section-title {
+    margin: 0;
+    max-width: var(--text-max);
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-brand);
+    text-align: center;
+    text-transform: uppercase;
+  }
+</style>

@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/navbar.astro';
+import SectionTitle from '../components/section-title.astro';
+import Footer from '../components/footer.astro';
+import privacyAll from '../content/privacy';
+import { t } from '../i18n';
+const privacy = t(privacyAll, Astro.url);
+---
+
+<Layout title={privacy.title}>
+  <Navbar />
+  <main class="privacy">
+    <SectionTitle lines={privacy.title} tag="h1" />
+    <article class="longread" set:html={privacy.body} />
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .privacy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-40) var(--page-pad) var(--section-gap);
+  }
+  @media (min-width: 1280px) {
+    .privacy { gap: var(--space-40); padding-top: var(--space-100); }
+  }
+  /* Longread: темний текст на світлому фоні */
+  .longread {
+    width: 100%;
+    max-width: var(--text-max);
+    padding: var(--space-16);
+    background: var(--color-200);
+    color: var(--color-400);
+  }
+  .longread :global(h2) { margin: 1.2em 0 0; font: inherit; }
+  .longread :global(h2:first-child) { margin-top: 0; }
+  .longread :global(p), .longread :global(ul) { margin: 0; }
+  .longread :global(ul) { padding-left: 1.5em; }
+  .longread :global(a) { color: var(--color-link); text-decoration: none; }
+  .longread :global(a:hover) { text-decoration: underline; }
+</style>

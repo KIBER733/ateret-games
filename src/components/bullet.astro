@@ -1,0 +1,19 @@
+---
+import bullet from '../assets/ui/bullet.svg';
+import shineTop from '../assets/ui/bullet-shine-top.svg';
+import shineBottom from '../assets/ui/bullet-shine-bottom.svg';
+---
+
+<span class="bullet" aria-hidden="true">
+  <img src={bullet.src} alt="" />
+  <img class="bullet__shine bullet__shine--top" src={shineTop.src} alt="" />
+  <img class="bullet__shine bullet__shine--bottom" src={shineBottom.src} alt="" />
+</span>
+
+<style>
+  .bullet { position: relative; flex-shrink: 0; width: var(--icon-16); height: var(--icon-16); }
+  .bullet img { position: absolute; }
+  .bullet__shine { mix-blend-mode: overlay; width: 37.5%; height: 37.5%; }
+  .bullet__shine--top { left: 12.5%; top: 12.5%; }
+  .bullet__shine--bottom { left: 50%; top: 50%; transform: rotate(180deg); }
+</style>

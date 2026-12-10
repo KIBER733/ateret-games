@@ -1,0 +1,32 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/navbar.astro';
+import SectionTitle from '../../components/section-title.astro';
+import ArticlesGrid from '../../components/articles-grid.astro';
+import Footer from '../../components/footer.astro';
+import newsAll from '../../content/news';
+import { t } from '../../i18n';
+const news = t(newsAll, Astro.url);
+---
+
+<Layout title={news.title}>
+  <Navbar />
+  <main class="news">
+    <SectionTitle lines={news.title} tag="h1" />
+    <ArticlesGrid articles={news.articles} />
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .news {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-40) var(--page-pad) var(--section-gap);
+  }
+  @media (min-width: 1280px) {
+    .news { gap: var(--space-40); padding-top: var(--space-100); }
+  }
+</style>

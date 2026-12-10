@@ -1,0 +1,190 @@
+---
+import { Image } from 'astro:assets';
+import IconButton from './icon-button.astro';
+import lightboxAll from '../content/lightbox';
+import { t } from '../i18n';
+const lightbox = t(lightboxAll, Astro.url);
+import close from '../assets/ui/ic-close.svg';
+import prev from '../assets/ui/ic-chevron-left.svg';
+import next from '../assets/ui/ic-chevron-right.svg';
+
+// Безкінечна стрічка зображень (hover — стоп, drag) + Lightbox по кліку
+interface Props { images: { src: ImageMetadata; alt: string }[]; label: string }
+const { images, label } = Astro.props;
+// Групу повторюємо, щоб вона була ширшою за екран (при малій кількості зображень)
+const reps = Math.max(1, Math.ceil(2560 / (740 * images.length)));
+const group = Array.from({ length: reps }, () => images).flat();
+---
+
+<div class="carousel">
+  <div class="carousel__viewport">
+    <div class="carousel__track">
+      {[...group, ...group].map((img, i) => (
+        <button
+          class="carousel__item"
+          type="button"
+          data-index={i % images.length}
+          tabindex={i >= images.length ? -1 : undefined}
+          aria-hidden={i >= images.length ? 'true' : undefined}
+          aria-label={img.alt}
+        >
+          <Image src={img.src} alt="" widths={[720, 1440]} sizes="720px" draggable="false" />
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <!-- Lightbox (Desktop - Lightbox) -->
+  <dialog class="lightbox" aria-label={label}>
+    <img class="lightbox__image" src="" alt="" />
+    <div class="lightbox__close"><IconButton icon={close} label={lightbox.close} /></div>
+    <div class="lightbox__arrows">
+      <IconButton icon={prev} label={lightbox.prev} />
+      <IconButton icon={next} label={lightbox.next} />
+    </div>
+  </dialog>
+  <script is:inline type="application/json" class="carousel__data" set:html={JSON.stringify(images.map((img) => ({ src: img.src.src, alt: img.alt })))} />
+</div>
+
+<style>
+  .carousel { width: 100%; }
+    .carousel__viewport { width: 100%; overflow: hidden; touch-action: pan-y; user-select: none; }
+  .carousel__track { display: flex; gap: var(--space-20); width: max-content; }
+  .carousel__item {
+    flex-shrink: 0;
+    width: var(--gallery-width);
+    height: var(--gallery-height);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .carousel__item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .lightbox {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+  }
+  .lightbox[open] { display: grid; place-items: center; }
+  .lightbox::backdrop {
+    background: var(--color-500-50);
+    backdrop-filter: var(--overlay-blur);
+  }
+  .lightbox__image {
+    width: var(--lightbox-width);
+    max-width: calc(100% - 2 * var(--page-pad));
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .lightbox__close {
+    position: absolute;
+    bottom: var(--space-40);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .lightbox__arrows { display: none; }
+  .lightbox__image { touch-action: pan-y; }
+  @media (min-width: 768px) {
+    .lightbox__close { top: var(--page-pad); right: var(--page-pad); bottom: auto; left: auto; transform: none; }
+    .lightbox__arrows { display: flex; }
+  }
+  .lightbox__arrows {
+    position: absolute;
+    bottom: var(--page-pad);
+    left: 50%;
+    gap: var(--space-20);
+    transform: translateX(-50%);
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Ticker: безкінечний рух вліво; hover — плавна зупинка, drag — перетягування вліво/вправо
+  const SPEED = 90; // px/с
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('.carousel').forEach((root) => {
+  const viewport = root.querySelector<HTMLElement>('.carousel__viewport')!;
+  const track = root.querySelector<HTMLElement>('.carousel__track')!;
+  const motion = { speed: reduce ? 0 : SPEED };
+  let x = 0;
+  let paused = false; // lightbox відкритий
+  let drag: { start: number; from: number } | null = null;
+  let dragged = false;
+
+  gsap.ticker.add((_, dt) => {
+    const groupWidth = track.scrollWidth / 2;
+    if (!drag && !paused) x -= (motion.speed * dt) / 1000;
+    x = (((x % groupWidth) - groupWidth) % groupWidth); // в межах (-groupWidth, 0]
+    gsap.set(track, { x });
+  });
+
+  const setSpeed = (speed: number) => !reduce && gsap.to(motion, { speed, duration: 0.4, overwrite: true });
+  viewport.addEventListener('pointerenter', () => setSpeed(0));
+  viewport.addEventListener('pointerleave', () => setSpeed(SPEED));
+
+  viewport.addEventListener('pointerdown', (e) => {
+    drag = { start: e.clientX, from: x };
+    dragged = false;
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.start;
+    if (Math.abs(dx) > 5) dragged = true;
+    x = drag.from + dx;
+  });
+  addEventListener('pointerup', () => (drag = null));
+  addEventListener('pointercancel', () => (drag = null));
+
+  // Lightbox: відкриття по кліку, стрілки, Esc (нативно в <dialog>), ← →
+  const images: { src: string; alt: string }[] = JSON.parse(root.querySelector('.carousel__data')!.textContent!);
+  const dialog = root.querySelector<HTMLDialogElement>('.lightbox')!;
+  const img = dialog.querySelector<HTMLImageElement>('.lightbox__image')!;
+  const [prevBtn, nextBtn] = dialog.querySelectorAll<HTMLElement>('.lightbox__arrows .icon-button');
+  let current = 0;
+
+  const show = (i: number) => {
+    current = (i + images.length) % images.length;
+    img.src = images[current].src;
+    img.alt = images[current].alt;
+  };
+
+  track.querySelectorAll<HTMLElement>('.carousel__item').forEach((item) =>
+    item.addEventListener('click', () => {
+      if (dragged) return; // це було перетягування, а не клік
+      show(Number(item.dataset.index));
+      dialog.showModal();
+      paused = true;
+      gsap.fromTo(img, { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.3 });
+    }),
+  );
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  dialog.querySelector('.lightbox__close .icon-button')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(current - 1);
+    if (e.key === 'ArrowRight') show(current + 1);
+  });
+  dialog.addEventListener('close', () => (paused = false));
+  // Свайп по зображенню: вліво — наступне, вправо — попереднє
+  let startX = 0;
+  img.addEventListener('pointerdown', (e) => (startX = e.clientX));
+  img.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+  });
+  });
+</script>

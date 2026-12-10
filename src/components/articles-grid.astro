@@ -1,0 +1,25 @@
+---
+import ArticleCard from './article-card.astro';
+import type { Article } from '../content/news';
+
+// Сітка новин по 4 в ряд. visible — скільки показати до кнопки Show more (решта прихована)
+interface Props { articles: Article[]; visible?: number }
+const { articles, visible = articles.length } = Astro.props;
+---
+
+<div class="articles">
+  {articles.map((article, i) => <ArticleCard article={article} hidden={i >= visible} />)}
+</div>
+
+<style>
+  .articles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-20);
+    align-items: start;
+    width: 100%;
+  }
+  /* Планшет: 2 в ряд, десктоп: 4 */
+  @media (min-width: 768px) { .articles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .articles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>

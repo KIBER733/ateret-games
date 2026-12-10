@@ -1,0 +1,60 @@
+---
+import IconButton from './icon-button.astro';
+import shareAll from '../content/share';
+import { t } from '../i18n';
+const labels = t(shareAll, Astro.url);
+const share = labels.links;
+---
+
+<div class="share">
+  <p class="share__title" data-default={labels.title} data-copied={labels.copied} aria-live="polite">{labels.title}</p>
+  <div class="share__links">
+    {share.map((s) => (
+      <span data-share={s.id} data-href={s.href} data-copy={s.copy ? '' : undefined}>
+        <IconButton icon={s.icon} label={s.label} href={s.href ? '#' : undefined} />
+      </span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .share {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-10);
+  }
+  @media (min-width: 1280px) { .share { gap: var(--space-20); } }
+  .share__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+    text-align: center;
+  }
+  .share__links { display: flex; flex-wrap: wrap; justify-content: center; }
+</style>
+
+<script>
+  // Посилання «поділитися» з адресою поточної сторінки
+  const url = encodeURIComponent(location.href);
+  const title = encodeURIComponent(document.title);
+  const label = document.querySelector<HTMLElement>('.share__title')!;
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(location.href);
+    label.textContent = label.dataset.copied!;
+    setTimeout(() => (label.textContent = label.dataset.default!), 2000);
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach((item) => {
+    const link = item.querySelector<HTMLAnchorElement>('a');
+    if (link && item.dataset.href) {
+      link.href = item.dataset.href.replaceAll('{url}', url).replaceAll('{title}', title);
+      if (link.href.startsWith('http')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    }
+    if ('copy' in item.dataset) item.querySelector('.icon-button')!.addEventListener('click', copy);
+  });
+</script>

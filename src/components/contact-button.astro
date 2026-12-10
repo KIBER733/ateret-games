@@ -1,0 +1,63 @@
+---
+import arc from '../assets/ui/arc-button.svg?raw';
+import contactAll from '../content/contact';
+import { t } from '../i18n';
+const contact = t(contactAll, Astro.url);
+
+// ArcButton (UI Kit): замість тексту в кривих — живий текст по колу (r ≈ 51.7, старт зверху, за годинниковою),
+// щоб його можна було перекласти. Група обертається і фарбується через currentColor
+const ring = 'M64 12.29A51.71 51.71 0 1 1 64 115.71A51.71 51.71 0 1 1 64 12.29';
+const text = contact.text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const svg = arc
+  .replace(/ style="[^"]*"/, '')
+  .replace(
+    /<path id="Contact[^>]*\/>/,
+    `<g class="contact__text"><path id="contact-ring" d="${ring}" fill="none"/><text class="contact__label" fill="currentColor" dominant-baseline="central"><textPath href="#contact-ring">${text}</textPath></text></g>`,
+  );
+---
+
+<!-- Поки нічого не відкриває; далі — форма Contact us -->
+<button class="contact" type="button" aria-label={contact.label} set:html={svg} />
+
+<style>
+  .contact {
+    position: fixed;
+    right: var(--page-pad);
+    bottom: var(--page-pad);
+    z-index: 20;
+    width: var(--arc-size);
+    height: var(--arc-size);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-200);
+    transition: color 0.3s;
+  }
+  .contact:hover, .contact:focus-visible { color: var(--color-brand); }
+  .contact :global(svg) { width: 100%; height: 100%; }
+  .contact :global(.contact__label) {
+    font-family: var(--font-body);
+    font-size: var(--fs-button);
+    letter-spacing: var(--ls-arc);
+    text-transform: uppercase;
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Текст будь-якої мови підганяємо розміром шрифту під довжину кола
+  const label = document.querySelector<SVGTextElement>('.contact__label');
+  if (label) {
+    document.fonts.ready.then(() => {
+      const size = parseFloat(getComputedStyle(label).fontSize);
+      const ring = document.querySelector<SVGPathElement>('#contact-ring')!.getTotalLength();
+      label.style.fontSize = `${(size * ring) / label.getComputedTextLength()}px`;
+    });
+  }
+
+  // Текст «Contact us» обертається проти годинникової стрілки
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    gsap.to('.contact__text', { rotation: -360, svgOrigin: '64 64', duration: 20, ease: 'none', repeat: -1 });
+  });
+</script>

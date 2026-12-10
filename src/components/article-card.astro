@@ -1,0 +1,52 @@
+---
+import { Image } from 'astro:assets';
+import { formatDate, type Article } from '../content/news';
+import { getLocale, localize } from '../i18n';
+const locale = getLocale(Astro.url);
+
+interface Props { article: Article; hidden?: boolean }
+const { article, hidden } = Astro.props;
+---
+
+<a class="article-card" href={localize(`/news/${article.slug}`, locale)} hidden={hidden}>
+  <Image class="article-card__preview" src={article.preview} alt="" widths={[460, 920]} sizes="25vw" />
+  <time class="article-card__date" datetime={article.date}>{formatDate(article.date, locale)}</time>
+  <span class="article-card__text">
+    <span class="article-card__title">{article.title}</span>
+    <span class="article-card__excerpt">{article.excerpt}</span>
+  </span>
+</a>
+
+<style>
+  .article-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    color: var(--color-200);
+    text-decoration: none;
+  }
+  .article-card[hidden] { display: none; }
+  .article-card__preview {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .article-card__date { color: var(--color-300); }
+  .article-card__text { display: flex; flex-direction: column; gap: var(--space-10); }
+  .article-card__title {
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+    transition: color 0.3s;
+  }
+  .article-card:hover .article-card__title { color: var(--color-brand); }
+  .article-card__excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

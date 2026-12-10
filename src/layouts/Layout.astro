@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import siteAll from '../content/site';
+import { defaultLocale, getLocale, locales, localize, regions, stripLocale, type Locale } from '../i18n';
+const site = siteAll[getLocale(Astro.url)];
+import ContactButton from '../components/contact-button.astro';
+import CookieBanner from '../components/cookie-banner.astro';
+import Preloader from '../components/preloader.astro';
+import Reveal from '../components/reveal.astro';
+
+// image/description/type — для OG-тегів (прев'ю при шерингу в соцмережах)
+interface Props { title?: string; description?: string; image?: ImageMetadata; type?: 'website' | 'article' }
+const { description = site.description, image, type = 'website' } = Astro.props;
+const title = Astro.props.title ? `${Astro.props.title} — ${site.title}` : site.title;
+const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="canonical" href={url} />
+    {(Object.keys(locales) as Locale[]).map((l) => (
+      <link rel="alternate" hreflang={siteAll[l].lang} href={new URL(localize(stripLocale(Astro.url.pathname), l), Astro.site ?? Astro.url).href} />
+    ))}
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    {image && <meta property="og:image" content={new URL(image.src, url).href} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <!-- Автовибір мови на сторінках без префікса: збережений вибір у перемикачі → мова браузера або часовий пояс країни -->
+    <script is:inline define:vars={{ codes: Object.keys(locales), def: defaultLocale, regions }}>
+      try {
+        const path = location.pathname;
+        const prefixed = codes.some((l) => l !== def && (path === '/' + l || path.startsWith('/' + l + '/')));
+        if (!prefixed) {
+          let want = localStorage.getItem('locale');
+          if (!want) {
+            const langs = (navigator.languages || [navigator.language]).map((x) => x.toLowerCase());
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            want = codes.find((l) => l !== def && (langs.some((x) => x === l || x.startsWith(l + '-')) || (regions[l] || []).includes(tz)));
+          }
+          if (want && want !== def && codes.includes(want)) location.replace('/' + want + (path === '/' ? '' : path) + location.search + location.hash);
+        }
+      } catch {}
+    </script>
+    <!-- Курсор: збережений вибір користувача ('system' | 'custom'), застосовуємо до рендеру -->
+    <script is:inline>
+      try { if (localStorage.getItem('cursor') === 'system') document.documentElement.dataset.cursor = 'system'; } catch {}
+      // Прелоадер показуємо один раз за сесію
+      try { if (sessionStorage.getItem('preloaded')) document.documentElement.dataset.preloaded = ''; } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400&family=Oranienbaum&family=Pirata+One&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <Preloader />
+    <slot />
+    <ContactButton />
+    <CookieBanner />
+    <Reveal />
+  </body>
+</html>

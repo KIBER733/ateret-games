@@ -1,0 +1,7 @@
+---
+// Українська версія: та сама сторінка, мова береться з адреси (/uk/...)
+import Page from '../../news/[slug].astro';
+import news from '../../../content/news';
+export const getStaticPaths = () => news.en.articles.map((a) => ({ params: { slug: a.slug } }));
+---
+<Page />

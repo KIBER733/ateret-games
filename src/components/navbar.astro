@@ -1,0 +1,158 @@
+---
+import navAll from '../content/navbar';
+import IconButton from './icon-button.astro';
+import Bullet from './bullet.astro';
+import footerAll from '../content/footer';
+import { getLocale, locales, localize, nextLocale, stripLocale } from '../i18n';
+
+const locale = getLocale(Astro.url);
+const nav = navAll[locale];
+const footer = footerAll[locale];
+// Перемикач мови: показує поточну, веде на цю ж сторінку наступною мовою
+const next = nextLocale(locale);
+
+const path = stripLocale(Astro.url.pathname).replace(/\/$/, '') || '/';
+// Активний пункт: сама сторінка або її внутрішні сторінки (/news/...)
+const isActive = (href: string) => href === path || (href !== '/' && path.startsWith(`${href}/`));
+import bullet from '../assets/ui/bullet.svg';
+import shineTop from '../assets/ui/bullet-shine-top.svg';
+import shineBottom from '../assets/ui/bullet-shine-bottom.svg';
+---
+
+<header class="navbar">
+  <a class="navbar__logo" href={localize(nav.logo.href, locale)}>
+    <img src={nav.logo.src.src} alt={nav.logo.alt} />
+  </a>
+  <nav class="navbar__menu">
+    {nav.links.map((link, i) => (
+      <>
+        {i > 0 && (
+          <span class="navbar__bullet" aria-hidden="true">
+            <img src={bullet.src} alt="" />
+            <img class="navbar__shine navbar__shine--top" src={shineTop.src} alt="" />
+            <img class="navbar__shine navbar__shine--bottom" src={shineBottom.src} alt="" />
+          </span>
+        )}
+        <a href={localize(link.href, locale)} class:list={{ active: isActive(link.href) }} aria-current={link.href === path ? 'page' : undefined}>{link.label}</a>
+      </>
+    ))}
+  </nav>
+  <div class="navbar__right">
+    <a class="navbar__lang" href={localize(path, next)} hreflang={next} title={locales[next]}>{locales[locale]}</a>
+    <div class="navbar__burger navbar__burger--open"><IconButton icon={nav.menu.icon} label={nav.menu.label} /></div>
+    <div class="navbar__burger navbar__burger--close"><IconButton icon={nav.menu.closeIcon} label={nav.menu.closeLabel} /></div>
+  </div>
+
+  <!-- Мобільне меню (< 1024px) -->
+  <div class="mobile-menu" id="mobile-menu">
+    <nav class="mobile-menu__links">
+      {nav.links.map((link, i) => (
+        <>
+          {i > 0 && <Bullet />}
+          <a href={localize(link.href, locale)} class:list={{ active: isActive(link.href) }}>{link.label}</a>
+        </>
+      ))}
+    </nav>
+    <div class="mobile-menu__social">
+      {footer.social.links.map((l) => <IconButton icon={l.icon} label={l.label} href={l.href} />)}
+    </div>
+  </div>
+</header>
+
+<style>
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--page-pad);
+    /* UI Kit: чорний 100% зверху → 0% знизу */
+    background: linear-gradient(to bottom, var(--color-500), transparent);
+  }
+  .navbar__logo img { width: var(--logo-size); height: var(--logo-size); transition: transform 0.3s ease; }
+  .navbar__logo:hover img { transform: scale(1.1); }
+  .navbar__right { display: flex; align-items: center; gap: var(--space-20); }
+  .navbar__menu { display: none; }
+  .navbar__burger--close, .navbar.is-open .navbar__burger--open { display: none; }
+  .navbar.is-open .navbar__burger--close { display: block; }
+  @media (min-width: 1024px) {
+    .navbar { padding-inline: var(--space-32) var(--space-40); }
+    .navbar__burger, .navbar.is-open .navbar__burger--close, .mobile-menu { display: none; }
+    .navbar__menu { display: flex; }
+  }
+  .navbar__menu {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    gap: var(--space-16);
+  }
+  .navbar a {
+    font-size: var(--fs-nav-header);
+    line-height: var(--lh-tight);
+    color: var(--color-200);
+    text-decoration: none;
+  }
+  .navbar a.active { color: var(--color-brand); }
+  .navbar__lang { transition: color 0.2s; }
+  .navbar__lang:hover { color: var(--color-brand); }
+  .navbar__bullet { position: relative; width: var(--icon-16); height: var(--icon-16); }
+  .navbar__bullet img { position: absolute; }
+  .navbar__shine { mix-blend-mode: overlay; width: 37.5%; height: 37.5%; }
+  .navbar__shine--top { left: 12.5%; top: 12.5%; }
+  .navbar__shine--bottom { left: 50%; top: 50%; transform: rotate(180deg); }
+
+  /* Повноекранне меню під рядком хедера (z-index -1 у контексті хедера) */
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--header-height) var(--page-pad) var(--page-pad);
+    background: var(--color-bg) url('../assets/ui/pattern.png') repeat;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .mobile-menu__links { display: flex; flex-direction: column; align-items: center; gap: var(--space-16); margin-block: auto; }
+  .navbar .mobile-menu__links a { font-size: var(--fs-nav); }
+  .mobile-menu__social { display: flex; gap: var(--space-10); }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Ручний вибір мови запам'ятовуємо — він важливіший за автовизначення
+  document.querySelector<HTMLAnchorElement>('.navbar__lang')?.addEventListener('click', (e) => {
+    try { localStorage.setItem('locale', (e.currentTarget as HTMLAnchorElement).hreflang); } catch {}
+  });
+
+  const header = document.querySelector<HTMLElement>('.navbar')!;
+  const menu = header.querySelector<HTMLElement>('.mobile-menu')!;
+  const items = menu.querySelectorAll('.mobile-menu__links > *, .mobile-menu__social');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const toggle = (open: boolean) => {
+    header.classList.toggle('is-open', open);
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    gsap.killTweensOf([menu, items]);
+    if (open) {
+      gsap.set(menu, { visibility: 'visible' });
+      gsap.to(menu, { opacity: 1, duration: reduce ? 0 : 0.3 });
+      if (!reduce) gsap.fromTo(items, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, delay: 0.1, ease: 'power2.out' });
+    } else {
+      gsap.to(menu, { opacity: 0, duration: reduce ? 0 : 0.25, onComplete: () => gsap.set(menu, { visibility: 'hidden' }) });
+    }
+  };
+
+  header.querySelector('.navbar__burger--open button')!.addEventListener('click', () => toggle(true));
+  header.querySelector('.navbar__burger--close button')!.addEventListener('click', () => toggle(false));
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => toggle(false)));
+  addEventListener('keydown', (e) => e.key === 'Escape' && header.classList.contains('is-open') && toggle(false));
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => e.matches && toggle(false));
+</script>

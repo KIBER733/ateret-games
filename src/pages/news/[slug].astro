@@ -1,0 +1,111 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/navbar.astro';
+import SectionTitle from '../../components/section-title.astro';
+import ArticlesGrid from '../../components/articles-grid.astro';
+import Share from '../../components/share.astro';
+import Carousel from '../../components/carousel.astro';
+import Divider from '../../components/divider.astro';
+import Button from '../../components/button.astro';
+import Footer from '../../components/footer.astro';
+import newsAll, { formatDate } from '../../content/news';
+import { getLocale } from '../../i18n';
+
+export function getStaticPaths() {
+  return newsAll.en.articles.map((article) => ({ params: { slug: article.slug } }));
+}
+
+const locale = getLocale(Astro.url);
+const news = newsAll[locale];
+const article = news.articles.find((a) => a.slug === Astro.params.slug)!;
+const others = news.articles.filter((a) => a.slug !== article.slug);
+const { inner } = news;
+---
+
+<Layout title={article.title} description={article.excerpt} image={article.preview} type="article">
+  <Navbar />
+  <main class="article">
+    <section class="article__main">
+      <SectionTitle lines={article.title} tag="h1">
+        <time class="article__date" datetime={article.date}>{formatDate(article.date, locale)}</time>
+        <Share />
+      </SectionTitle>
+      <Image class="article__preview" src={article.preview} alt={article.title} widths={[600, 1200, 2400]} sizes="(min-width: 1280px) 1200px, 100vw" />
+      <div class="article__body">
+        {article.body.map((p) => <p>{p}</p>)}
+      </div>
+      {article.images.length > 0 && (
+        <Carousel images={article.images.map((src, i) => ({ src, alt: `${article.title} — ${i + 1}` }))} label={article.title} />
+      )}
+    </section>
+
+    {others.length > 0 && (
+      <>
+        <div class="article__divider"><Divider /></div>
+        <section class="article__other">
+          <h2 class="article__other-title">{inner.other}</h2>
+          <Divider type="decor" />
+          <ArticlesGrid articles={others} visible={inner.otherVisible} />
+          {others.length > inner.otherVisible && <div class="article__more"><Button label={inner.showMore} /></div>}
+        </section>
+      </>
+    )}
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .article {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+    padding: var(--space-40) 0 var(--section-gap);
+  }
+  .article__main, .article__other {
+    padding: 0 var(--page-pad);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+  }
+  .article__other { gap: var(--space-40); }
+  @media (min-width: 1280px) {
+    .article { padding-top: var(--space-100); }
+    .article__main { gap: var(--space-40); }
+  }
+  .article__date { color: var(--color-300); }
+  .article__other-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+    text-align: center;
+  }
+  .article__other-title { font-size: var(--fs-h3); }
+  .article__preview {
+    width: 100%;
+    max-width: var(--lightbox-width);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .article__main :global(.carousel) { width: calc(100% + 2 * var(--page-pad)); }
+  .article__body {
+    width: 100%;
+    max-width: var(--text-max);
+    color: var(--color-200);
+  }
+  .article__body p { margin: 0; }
+  .article__divider { display: flex; justify-content: center; }
+</style>
+
+<script>
+  // Show more: показуємо решту інших новин
+  document.querySelector('.article__more .button')?.addEventListener('click', (e) => {
+    document.querySelectorAll<HTMLElement>('.article__other .article-card[hidden]').forEach((card) => (card.hidden = false));
+    (e.currentTarget as HTMLElement).parentElement!.remove();
+  });
+</script>

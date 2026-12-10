@@ -1,0 +1,7 @@
+---
+// Українська версія: та сама сторінка, мова береться з адреси (/uk/...)
+import Page from '../../career/[slug].astro';
+import career from '../../../content/career';
+export const getStaticPaths = () => career.en.jobs.map((j) => ({ params: { slug: j.slug } }));
+---
+<Page />

@@ -1,0 +1,156 @@
+---
+import { Image } from 'astro:assets';
+import valuesAll from '../content/values';
+import { t } from '../i18n';
+const values = t(valuesAll, Astro.url);
+import Divider from './divider.astro';
+import Button from './button.astro';
+---
+
+<section class="values">
+  <h2 class="values__title">{values.title}</h2>
+  <Divider type="decor" />
+  <ul class="values__list">
+    {values.items.map((item, i) => (
+      <li class="values__item" data-index={i}>
+        <span class="values__numeral">{item.numeral}</span>
+        <h3 class="values__name">{item.title}</h3>
+        <p class="values__text">{item.text}</p>
+      </li>
+    ))}
+  </ul>
+  <Button label={values.button.label} />
+
+  <!-- Зображення, що з'являється біля курсора при наведенні на пункт -->
+  <div class="values__preview" aria-hidden="true">
+    {values.items.map((item, i) => (
+      <Image class="values__image" data-index={i} src={item.image} alt="" widths={[460, 920]} sizes="445px" />
+    ))}
+  </div>
+</section>
+
+<style>
+  .values {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: 0 var(--page-pad);
+  }
+  .values__title {
+    margin: 0;
+    max-width: var(--text-max);
+    font-family: var(--font-heading);
+    font-size: var(--fs-h2);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-brand);
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .values__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .values__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    padding-bottom: var(--space-20);
+  }
+  /* Stroke знизу з градієнтом (Gradient з UI Kit) */
+  .values__item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--stroke-width);
+    background: var(--gradient-line);
+  }
+  .values__numeral, .values__name {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+  }
+  .values__numeral {
+    flex-shrink: 0;
+    font-size: var(--fs-subtitle);
+    color: var(--color-brand);
+  }
+  .values__name {
+    flex: 1;
+    margin: 0;
+    font-size: var(--fs-h3);
+    color: var(--color-100);
+  }
+  .values__text { flex: 1; max-width: var(--text-max); margin: 0; }
+
+  @media (min-width: 1280px) {
+    .values, .values__list { gap: var(--space-40); }
+    .values__item { flex-direction: row; align-items: baseline; gap: var(--space-20); }
+    .values__numeral { width: var(--space-40); text-align: right; }
+  }
+  .values__preview {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    /* На вузьких екранах — не ширше за екран з полями */
+    width: min(var(--values-image-size), calc(100vw - 4 * var(--page-pad)));
+    aspect-ratio: 1;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .values__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: var(--line-width) solid var(--color-brand);
+    box-shadow: var(--shadow);
+    transform: rotate(5deg);
+    opacity: 0;
+  }
+  .values__image.is-active { opacity: 1; }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Hover мишею на пункті Values: біля курсора з'являється його зображення і рухається за ним (на дотик — нічого)
+  const preview = document.querySelector<HTMLElement>('.values__preview')!;
+  const images = [...document.querySelectorAll<HTMLElement>('.values__image')];
+  const OFFSET = 28; // px: зображення трохи нижче курсора, як у макеті
+
+  const moveX = gsap.quickTo(preview, 'x', { duration: 0.4, ease: 'power3.out' });
+  const moveY = gsap.quickTo(preview, 'y', { duration: 0.4, ease: 'power3.out' });
+
+  const show = (i: number, x: number, y: number) => {
+    images.forEach((img, j) => img.classList.toggle('is-active', j === i));
+    gsap.set(preview, { x, y });
+    gsap.to(preview, { opacity: 1, scale: 1, duration: 0.3, overwrite: 'auto' });
+  };
+  const hide = () => gsap.to(preview, { opacity: 0, scale: 0.9, duration: 0.3, overwrite: 'auto' });
+  const isMouse = (e: PointerEvent) => e.pointerType === 'mouse';
+
+  document.querySelectorAll<HTMLElement>('.values__item').forEach((item) => {
+    const i = Number(item.dataset.index);
+    item.addEventListener('pointerenter', (e) => isMouse(e) && show(i, e.clientX, e.clientY + OFFSET));
+    item.addEventListener('pointermove', (e) => {
+      if (!isMouse(e)) return;
+      moveX(e.clientX);
+      moveY(e.clientY + OFFSET);
+    });
+    item.addEventListener('pointerleave', (e) => isMouse(e) && hide());
+  });
+</script>

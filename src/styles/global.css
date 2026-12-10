@@ -1,0 +1,44 @@
+@import './variables.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+/* Паттерн зафіксований: не рухається при скролі (pseudo-елемент замість background-attachment для iOS) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('../assets/ui/pattern.png') repeat;
+  pointer-events: none;
+}
+
+img { max-width: 100%; height: auto; display: block; }
+
+/* Кастомний курсор з UI Kit: arrow за замовчуванням, hand на посиланнях і кнопках */
+html { cursor: url('/cursors/arrow.png') 20 20, auto; }
+a, button, [role='button'], label[for], select, summary {
+  cursor: url('/cursors/hand.png') 20 17, pointer;
+}
+
+/* Вибір користувача: системний курсор (звичайна біла стрілка і рука) */
+html[data-cursor='system'] { cursor: default; }
+html[data-cursor='system'] :is(a, button, [role='button'], label[for], select, summary) { cursor: pointer; }
+
+/* Брендові посилання: підкреслення плавно з'являється зліва направо і зникає у зворотному напрямку */
+.link-brand {
+  color: var(--color-brand);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat right bottom / 0 var(--stroke-width);
+  transition: background-size 0.3s ease;
+}
+.link-brand:hover,
+.link-brand:focus-visible { background-position: left bottom; background-size: 100% var(--stroke-width); }

@@ -1,0 +1,65 @@
+---
+import Button from './button.astro';
+import cookieAll from '../content/cookie';
+import { getLocale, localize } from '../i18n';
+const locale = getLocale(Astro.url);
+const cookie = cookieAll[locale];
+---
+
+<div class="cookie" role="dialog" aria-label={cookie.link.label} hidden>
+  <p class="cookie__text">{cookie.text}<a class="link-brand" href={localize(cookie.link.href, locale)}>{cookie.link.label}</a>.</p>
+  <div class="cookie__accept"><Button label={cookie.accept} /></div>
+  <button class="cookie__decline" type="button">{cookie.decline}</button>
+</div>
+
+<style>
+  .cookie {
+    position: fixed;
+    left: var(--page-pad);
+    bottom: var(--page-pad);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    width: min(var(--cookie-width), calc(100% - 2 * var(--page-pad)));
+    padding: var(--space-20);
+    background: var(--color-400);
+    border: var(--stroke-width) solid var(--color-300);
+    box-shadow: var(--shadow);
+  }
+  .cookie[hidden] { display: none; }
+  .cookie__text { margin: 0; }
+  .cookie__decline {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-200);
+    font-family: var(--font-body);
+    font-size: var(--fs-button);
+    line-height: var(--lh-tight);
+    text-transform: uppercase;
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Показуємо, доки користувач не обрав Accept / Decline (вибір у localStorage)
+  const KEY = 'cookie-consent';
+  const banner = document.querySelector<HTMLElement>('.cookie')!;
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(KEY); } catch {}
+
+  if (!saved) {
+    banner.hidden = false;
+    gsap.from(banner, { opacity: 0, y: 40, duration: 0.5, delay: 1 });
+  }
+
+  const choose = (value: 'accepted' | 'declined') => {
+    try { localStorage.setItem(KEY, value); } catch {}
+    gsap.to(banner, { opacity: 0, y: 40, duration: 0.3, onComplete: () => { banner.hidden = true; } });
+  };
+  banner.querySelector('.cookie__accept .button')!.addEventListener('click', () => choose('accepted'));
+  banner.querySelector('.cookie__decline')!.addEventListener('click', () => choose('declined'));
+</script>

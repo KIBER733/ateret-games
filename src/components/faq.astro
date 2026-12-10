@@ -1,0 +1,101 @@
+---
+import gameAll from '../content/game';
+import { t } from '../i18n';
+const game = t(gameAll, Astro.url);
+import SectionTitle from './section-title.astro';
+import IconButton from './icon-button.astro';
+import plus from '../assets/ui/ic-plus.svg';
+import close from '../assets/ui/ic-close.svg';
+
+const { title, items } = game.faq;
+---
+
+<section class="faq">
+  <SectionTitle lines={title} />
+  <div class="faq__list">
+    {items.map((item) => (
+      <details class="faq__item" name="faq">
+        <summary class="faq__summary">
+          <span class="faq__numeral">{item.numeral}</span>
+          <span class="faq__question">{item.question}</span>
+          <span class="faq__icon faq__icon--open"><IconButton icon={plus} decorative /></span>
+          <span class="faq__icon faq__icon--close"><IconButton icon={close} decorative /></span>
+        </summary>
+        <p class="faq__answer">{item.answer}</p>
+      </details>
+    ))}
+  </div>
+</section>
+
+<style>
+  .faq {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: 0 var(--page-pad);
+  }
+  .faq__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    width: 100%;
+    max-width: var(--text-max);
+  }
+  @media (min-width: 1280px) {
+    .faq { gap: var(--space-40); }
+    .faq__list { gap: var(--space-20); }
+  }
+  /* Accordeon (UI Kit): Default / Hover / Expanded */
+  .faq__item {
+    position: relative;
+    background: var(--color-400);
+    border-bottom: var(--stroke-width) solid var(--color-300);
+    transition: border-color 0.3s;
+  }
+  .faq__item:hover { border-color: var(--color-brand); }
+  .faq__summary {
+    display: grid;
+    grid-template-columns: var(--space-40) 1fr auto;
+    column-gap: var(--space-20);
+    align-items: start;
+    padding: var(--space-20) var(--space-20) var(--space-20) 0;
+    list-style: none;
+    cursor: inherit;
+  }
+  .faq__summary::-webkit-details-marker { display: none; }
+  .faq__numeral {
+    color: var(--color-300);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    text-align: right;
+  }
+  .faq__question {
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-200);
+    transition: color 0.3s;
+  }
+  .faq__item:hover .faq__question,
+  .faq__item[open] .faq__question { color: var(--color-brand); }
+  .faq__icon { grid-column: 3; grid-row: 1; }
+  .faq__icon--close, .faq__item[open] .faq__icon--open { display: none; }
+  .faq__item[open] .faq__icon--close { display: block; }
+  .faq__answer {
+    margin: calc(-1 * var(--space-10)) 0 0;
+    padding: 0 calc(var(--space-20) + var(--icon-button-size) + var(--space-20)) var(--space-20) calc(var(--space-40) + var(--space-20));
+    color: var(--color-200);
+  }
+</style>
+
+<script>
+  // Активний лише один пункт (fallback для браузерів без <details name>)
+  const items = [...document.querySelectorAll<HTMLDetailsElement>('.faq__item')];
+  items.forEach((item) =>
+    item.addEventListener('toggle', () => {
+      if (item.open) items.forEach((other) => other !== item && (other.open = false));
+    }),
+  );
+</script>

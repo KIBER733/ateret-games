@@ -1,0 +1,66 @@
+---
+import bg from '../assets/ui/icon-button-bg.svg';
+import frame from '../assets/ui/icon-button-frame.png';
+
+// decorative: лише вигляд кнопки (span), коли клік обробляє батьківський елемент
+interface Props { icon: ImageMetadata; label?: string; href?: string; decorative?: boolean }
+const { icon, label, href, decorative } = Astro.props;
+const Tag = decorative ? 'span' : href ? 'a' : 'button';
+const external = href?.startsWith('http');
+---
+
+<Tag
+  class="icon-button"
+  href={href}
+  type={Tag === 'button' ? 'button' : undefined}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+  aria-label={label}
+  aria-hidden={decorative ? 'true' : undefined}
+>
+  <img class="icon-button__bg" src={bg.src} alt="" />
+  <canvas class="icon-button__bg icon-button__shader" aria-hidden="true"></canvas>
+  <img class="icon-button__frame" src={frame.src} alt="" />
+  <span class="icon-button__icon"><img src={icon.src} width={icon.width} height={icon.height} alt="" /></span>
+</Tag>
+
+<style>
+  .icon-button {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: var(--icon-button-size);
+    height: var(--icon-button-size);
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .icon-button img { position: absolute; max-width: none; }
+  .icon-button__bg, .icon-button__icon {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .icon-button__bg { width: var(--icon-button-bg); height: var(--icon-button-bg); }
+  /* Шейдер як у Primary Button: на hover і при натисканні, в межах кола */
+  .icon-button__shader {
+    border-radius: var(--radius-round);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .icon-button:hover .icon-button__shader,
+  .icon-button:active .icon-button__shader { opacity: 1; }
+  .icon-button__frame { inset: 0; width: 100%; height: 100%; }
+  .icon-button__icon { width: var(--icon-24); height: var(--icon-24); }
+  .icon-button__icon img { left: 0; top: 0; }
+</style>
+
+<script>
+  import { initButtonShader } from '../scripts/button-shader';
+
+  document.querySelectorAll<HTMLElement>('.icon-button').forEach((btn) => {
+    const canvas = btn.querySelector<HTMLCanvasElement>('.icon-button__shader');
+    if (canvas) initButtonShader(btn, canvas);
+  });
+</script>

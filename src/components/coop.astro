@@ -1,0 +1,117 @@
+---
+import { Image } from 'astro:assets';
+import coopAll from '../content/coop';
+import { t } from '../i18n';
+const coop = t(coopAll, Astro.url);
+import Divider from './divider.astro';
+import Illustration from './illustration.astro';
+import Button from './button.astro';
+---
+
+<section class="coop">
+  <div class="coop__intro">
+    <h2 class="coop__title">{coop.title}</h2>
+    <Divider type="decor" />
+    <p class="coop__text">{coop.description}</p>
+  </div>
+
+  <Divider />
+
+  <div class="coop__group">
+    <h3 class="coop__subtitle">{coop.partnership.title}</h3>
+    <div class="coop__cards">
+      {coop.partnership.cards.map((card) => (
+        <article class="card">
+          <div class="card__media"><Image class="card__image" src={card.image} alt={card.title} widths={[460, 920]} sizes="460px" /></div>
+          <div class="card__text">
+            <h4 class="card__title">{card.title}</h4>
+            <p>{card.text}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <Divider />
+
+  <div class="coop__group">
+    <h3 class="coop__subtitle">{coop.reasons.title}</h3>
+    <div class="coop__cards">
+      {coop.reasons.cards.map((card) => (
+        <article class="reason">
+          <Illustration numeral={card.numeral} />
+          <p>{card.text}</p>
+        </article>
+      ))}
+    </div>
+    <Button label={coop.button.label} />
+  </div>
+</section>
+
+<style>
+  .coop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-40);
+    padding: var(--section-gap) var(--page-pad) 0;
+    text-align: center;
+  }
+  .coop p { margin: 0; }
+  .coop__intro, .coop__group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .coop__intro { gap: var(--space-10); }
+  /* Заголовок → картки: 100, картки → кнопка: 40 */
+  .coop__group .coop__subtitle { margin-bottom: var(--space-40); }
+  .coop__group :global(.button) { margin-top: var(--space-40); }
+  .coop__title, .coop__subtitle, .card__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+  }
+  .coop__title {
+    max-width: var(--text-max);
+    font-size: var(--fs-h2);
+    color: var(--color-brand);
+    text-transform: uppercase;
+  }
+  .coop__text { max-width: var(--text-max); }
+  .coop__subtitle {
+    max-width: var(--text-max);
+    font-size: var(--fs-h3);
+    color: var(--color-100);
+  }
+  .coop__cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-40);
+    width: 100%;
+  }
+  /* Планшет: 2 картки в ряд; десктоп: 4 */
+  @media (min-width: 768px) {
+    .coop__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-40) var(--space-20); }
+  }
+  @media (min-width: 1280px) {
+    .coop { gap: var(--space-100); }
+    .coop__intro { gap: var(--space-20); }
+    .coop__group .coop__subtitle { margin-bottom: var(--space-100); }
+    .coop__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-20); }
+  }
+  .card, .reason { display: flex; flex-direction: column; align-items: center; }
+  .card { gap: var(--space-20); }
+  .reason { gap: var(--space-16); }
+  .card__media { width: 100%; overflow: hidden; }
+  .card__image { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card__image { transition: transform 0.6s ease; }
+    .card:hover .card__image { transform: scale(1.05); }
+  }
+  .card__text { display: flex; flex-direction: column; gap: var(--space-10); }
+  .card__title { font-size: var(--fs-subtitle); color: var(--color-brand); }
+</style>

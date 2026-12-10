@@ -1,0 +1,75 @@
+<!--
+  Поява при скролі для всього сайту:
+  • заголовки (h1–h6, крім героя) — Wave Reveal: літери по черзі зверху вниз з блюром;
+  • body-текст (p) — Soft Blur In: слова по черзі, як при написанні;
+  • інші блоки — знизу на 20px, opacity 0 → 1, 0.6 с; картки в сітках — по черзі (0.1 с).
+-->
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { onPageReady } from '../scripts/page-ready';
+  import { splitText } from '../scripts/split-text';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Сітки карток: їхні діти з'являються по черзі (текст у картках — разом з карткою)
+  const GRIDS = '.coop__cards, .team__grid, .values__list, .articles, .career__jobs, .career__growth-list, .faq__list';
+  const HEADINGS = 'h1:not(.hero__title), h2, h3, h4, h5, h6';
+  const TEXT = `${HEADINGS}, p`;
+  // Мають власну анімацію або позиціонуються окремо
+  const SKIP = '.hero__title, .join__character, .values__preview, script, style, [hidden]';
+  const START = 'top 90%';
+  // Картки команди — пресет Scale 0 → 1 (≈1 с)
+  const SCALE_CARDS = '.member';
+
+  const blocks: Element[] = [];
+  const cards: Element[] = [];
+  const texts: Element[] = [];
+  const collect = (el: Element) => {
+    if (el.matches(SKIP)) return;
+    if (el.matches(TEXT)) texts.push(el);
+    else if (el.matches(GRIDS)) cards.push(...[...el.children].filter((c) => !c.matches(SKIP)));
+    else if (el.tagName === 'SECTION' || el.querySelector(`${GRIDS}, ${TEXT}`)) [...el.children].forEach(collect);
+    else blocks.push(el);
+  };
+  document.querySelectorAll('main, .footer').forEach((root) => [...root.children].forEach(collect));
+
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    const BLOCK = { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' };
+    const scaled = cards.filter((c) => c.matches(SCALE_CARDS));
+    const faded = cards.filter((c) => !c.matches(SCALE_CARDS));
+    gsap.set([...blocks, ...faded], { opacity: 0, y: 20 });
+    gsap.set(scaled, { scale: 0 });
+
+    const lines = texts.map((el) => {
+      const heading = el.matches(HEADINGS);
+      if (heading) el.setAttribute('aria-label', el.textContent!.trim().replace(/\s+/g, ' '));
+      const units = splitText(el, heading);
+      gsap.set(units, heading ? { opacity: 0, yPercent: -80, filter: 'blur(5px)' } : { opacity: 0, y: 9, filter: 'blur(12px)' });
+      return { el, units, heading };
+    });
+
+    onPageReady(() => {
+      blocks.forEach((el) => gsap.to(el, { ...BLOCK, scrollTrigger: { trigger: el, start: START, once: true } }));
+      ScrollTrigger.batch(faded, { start: START, once: true, onEnter: (els) => gsap.to(els, { ...BLOCK, stagger: 0.1 }) });
+      ScrollTrigger.batch(scaled, { start: START, once: true, onEnter: (els) => gsap.to(els, { scale: 1, duration: 1, ease: 'power3.out', stagger: 0.1, clearProps: 'transform' }) });
+      lines.forEach(({ el, units, heading }) =>
+        gsap.to(units, {
+          opacity: 1,
+          yPercent: 0,
+          y: 0,
+          filter: 'blur(0px)',
+          clearProps: 'filter',
+          ...(heading
+            ? { duration: 0.8, stagger: 0.025, ease: 'power2.out' } // Wave Reveal (прискорений)
+            : { duration: 0.65, stagger: 0.03, ease: 'power4.out' }), // Soft Blur In: 900ms × 0.72, cubic-bezier(0.22, 1, 0.36, 1)
+          scrollTrigger: { trigger: el, start: START, once: true },
+        }),
+      );
+    });
+  });
+</script>
+
+<style is:global>
+  .split-word, .split-char { display: inline-block; }
+</style>

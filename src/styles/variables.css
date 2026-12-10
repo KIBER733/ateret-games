@@ -1,0 +1,132 @@
+/* Токени з Figma UI Kit. Mobile-first: базові значення — мобільні, десктоп у media. */
+:root {
+  /* Кольори */
+  --color-100: #ffffff;
+  --color-200: #e4e0d1;
+  --color-300: #7c7869;
+  --color-400: #201f1d;
+  --color-500: #000000;
+  --color-500-50: #00000080;
+  --color-brand: #e2cd7d;
+  --color-error: #e04637;
+  --color-link: #1c73c9;
+  --color-bevel-top: #ebe683;
+  --color-bevel-side: #cdad46;
+  --color-bevel-bottom: #806d25;
+  --gradient-line: linear-gradient(90deg, transparent, #7c7869, transparent);
+
+  --color-bg: var(--color-400);
+  --color-text: var(--color-200);
+
+  /* Ефекти */
+  --shadow: 0 10px 20px var(--color-500-50);
+  --blur: blur(20px);
+
+  /* Шрифти */
+  --font-heading: 'Oranienbaum', serif;
+  --font-body: 'Commissioner', sans-serif;
+  --font-display: 'Pirata One', serif;
+
+  /* Стилі тексту: розмір / line-height / letter-spacing */
+  --fs-h1: 126px;
+  --fs-h2: 54px;
+  --fs-numeral: 120px;
+  --fs-ticker: 100px;
+  --fs-h3: 44px;
+  --fs-subtitle: 24px;
+  --fs-body: 14px;
+  --fs-nav: 32px; /* Navigation/Mobile — пункти мобільного меню */
+  --fs-nav-header: 16px; /* Navigation/Desktop — хедер (English, пункти меню на десктопі) */
+  --fs-button: 18px;
+  --fs-input: 14px;
+  --fs-caption: 12px;
+
+  --lh-heading: 0.9;
+  --lh-body: 1.2;
+  --lh-tight: 1;
+  --lh-input: 16px;
+  --ls-heading: -0.05em;
+  --ls-arc: 0.12em;
+
+  /* Відступи */
+  --space-16: 16px;
+  --space-32: 32px;
+  --space-20: 20px;
+  --space-40: 40px;
+  --space-10: 10px;
+  --space-100: 100px;
+  --space-200: 200px;
+  --space-48: 48px;
+  --space-14: 14px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --page-pad: 20px; /* бокові поля сторінки */
+  --section-gap: 100px; /* між секціями */
+
+  /* Розміри елементів (з макета Desktop - Home) */
+  --header-height: 88px;
+  --logo-size: 48px;
+  --icon-16: 16px;
+  --avatar-size: 300px;
+  --radius-round: 999px;
+  --button-width: 280px;
+  --button-height: 84px;
+  --button-inner-width: 260px;
+  --button-inner-height: 48px;
+  --button-blur: blur(25px);
+  --button-shader-width: 268px;
+  --button-shader-height: 56px;
+  /* Палітра hover-шейдера кнопки (як на Framer-сайті) */
+  --shader-color-1: #400000;
+  --shader-color-2: #ff0000;
+  --shader-color-3: #ff8080;
+  --text-max: 1200px;
+  --text-narrow: 910px;
+  --gallery-width: 320px;
+  --gallery-height: 180px;
+  --lightbox-width: 1200px;
+  --overlay-blur: blur(10px);
+  --arc-size: 128px;
+  --newsletter-input-width: 300px;
+  --cookie-width: 400px;
+  --hero-image-width: 400px;
+  --hero-title-ratio: 0.36; /* 126 / 350 */
+  --preloader-logo-size: 350px;
+  --preloader-color: #665d3a;
+  --illustration-size: 280px;
+  --line-width: 2px;
+  --join-height: 1080px;
+  --join-character-mobile: 350px;
+  --icon-24: 24px;
+  --icon-button-size: 48px;
+  --icon-button-bg: 40px;
+  --input-min-width: 240px;
+  --stroke-width: 1px;
+  --values-image-size: 445px;
+}
+
+/* Планшет і десктоп: відступи й хедер як на десктопі */
+@media (min-width: 768px) {
+  :root {
+    --page-pad: 40px;
+    --section-gap: 200px;
+    --header-height: 128px;
+    --logo-size: 88px;
+    --preloader-logo-size: 512px;
+    --gallery-width: 720px;
+    --gallery-height: 405px;
+  }
+}
+
+/* Десктоп: тексти. На планшеті (768–1279) — мобільні тексти */
+@media (min-width: 1280px) {
+  :root {
+    --fs-h1: 374px;
+    --fs-h2: 160px;
+    --fs-h3: 100px;
+    --fs-subtitle: 40px;
+    --fs-body: 18px;
+    --fs-ticker: 200px;
+    --hero-title-ratio: 0.2033; /* 374 / 1840 */
+  }
+}

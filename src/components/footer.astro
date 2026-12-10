@@ -1,0 +1,138 @@
+---
+import footerAll from '../content/footer';
+import { getLocale, localize } from '../i18n';
+const locale = getLocale(Astro.url);
+const footer = footerAll[locale];
+import IconButton from './icon-button.astro';
+---
+
+<footer class="footer">
+  <div class="footer__group">
+    <h2 class="footer__title">{footer.social.title}</h2>
+    {footer.social.links.map((l) => <IconButton icon={l.icon} label={l.label} href={l.href} />)}
+  </div>
+
+  <div class="footer__group">
+    <h3 class="footer__subtitle">{footer.subscribe.title}</h3>
+    <div class="footer__subscribe">
+      <input class="footer__input" type="email" placeholder={footer.subscribe.placeholder} aria-label={footer.subscribe.placeholder} />
+      <IconButton icon={footer.subscribe.button.icon} label={footer.subscribe.button.label} />
+    </div>
+  </div>
+
+  <a class="footer__privacy" href={localize(footer.privacy.href, locale)}>{footer.privacy.label}</a>
+
+  <div class="footer__ticker" aria-hidden="true">
+    <div class="footer__track">
+      {[0, 1].map(() => (
+        <span class="footer__ticker-text">{Array(6).fill(footer.ticker).join('')}</span>
+      ))}
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-40) var(--page-pad) 0;
+    overflow: hidden;
+    text-align: center;
+  }
+  @media (min-width: 768px) {
+    .footer { gap: var(--space-40); padding: var(--space-100) 0 0; }
+  }
+  /* Stroke зверху з градієнтом (Gradient з UI Kit) */
+  .footer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--stroke-width);
+    background: var(--gradient-line);
+  }
+  .footer__group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  @media (min-width: 768px) { .footer__group { gap: var(--space-20); } }
+  .footer__title, .footer__subtitle {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    white-space: nowrap;
+  }
+  .footer__title { font-size: var(--fs-h3); color: var(--color-brand); }
+  .footer__subtitle { font-size: var(--fs-subtitle); color: var(--color-100); }
+  .footer__subscribe {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    width: 100%;
+  }
+  .footer__input {
+    flex: 1;
+    min-width: var(--input-min-width);
+    padding: var(--space-14) var(--space-10);
+    border: 0;
+    border-bottom: var(--stroke-width) solid var(--color-300);
+    background: var(--color-400);
+    color: var(--color-200);
+    font-family: var(--font-body);
+    font-size: var(--fs-input);
+    line-height: var(--lh-input);
+    outline: none;
+  }
+  .footer__input::placeholder { color: var(--color-300); }
+  .footer__privacy {
+    padding: 0;
+    text-decoration: none;
+    border: 0;
+    background: none;
+    color: var(--color-200);
+    font-family: var(--font-body);
+    font-size: var(--fs-button);
+    line-height: var(--lh-tight);
+    text-transform: uppercase;
+  }
+  /* Підпис-ticker: контурний текст на всю ширину */
+  .footer__ticker {
+    width: calc(100% + 2 * var(--page-pad));
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+  }
+  .footer__track { display: flex; width: max-content; }
+  .footer__ticker-text {
+    font-family: var(--font-display);
+    font-size: var(--fs-ticker);
+    line-height: var(--lh-heading);
+    text-transform: uppercase;
+    white-space: pre;
+    color: transparent;
+    -webkit-text-stroke: var(--stroke-width) var(--color-300);
+  }
+  @media (min-width: 768px) { .footer__ticker { width: 100%; } }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Ticker: безкінечний рух вліво
+  const SPEED = 90; // px/с
+  const track = document.querySelector<HTMLElement>('.footer__track')!;
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    document.fonts.ready.then(() => {
+      const width = track.scrollWidth / 2;
+      gsap.to(track, { x: -width, duration: width / SPEED, ease: 'none', repeat: -1 });
+    });
+  });
+</script>
