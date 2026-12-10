@@ -4,15 +4,16 @@ import Navbar from '../components/navbar.astro';
 import SectionTitle from '../components/section-title.astro';
 import Footer from '../components/footer.astro';
 import privacyAll from '../content/privacy';
-import { t } from '../i18n';
+import { BASE, t } from '../i18n';
 const privacy = t(privacyAll, Astro.url);
+const body = privacy.body.replaceAll('href="/', `href="${BASE}/`);
 ---
 
 <Layout title={privacy.title}>
   <Navbar />
   <main class="privacy">
     <SectionTitle lines={privacy.title} tag="h1" />
-    <article class="longread" set:html={privacy.body} />
+    <article class="longread" set:html={body} />
   </main>
   <Footer />
 </Layout>

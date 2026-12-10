@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import siteAll from '../content/site';
-import { defaultLocale, getLocale, locales, localize, regions, stripLocale, type Locale } from '../i18n';
+import { BASE, defaultLocale, getLocale, locales, localize, regions, stripLocale, type Locale } from '../i18n';
 const site = siteAll[getLocale(Astro.url)];
 import ContactButton from '../components/contact-button.astro';
 import CookieBanner from '../components/cookie-banner.astro';
@@ -33,9 +33,10 @@ const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
     {image && <meta property="og:image" content={new URL(image.src, url).href} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <!-- Автовибір мови на сторінках без префікса: збережений вибір у перемикачі → мова браузера або часовий пояс країни -->
-    <script is:inline define:vars={{ codes: Object.keys(locales), def: defaultLocale, regions }}>
+    <script is:inline define:vars={{ codes: Object.keys(locales), def: defaultLocale, regions, base: BASE }}>
       try {
-        const path = location.pathname;
+        const full = location.pathname;
+        const path = full.startsWith(base) ? full.slice(base.length) || '/' : full;
         const prefixed = codes.some((l) => l !== def && (path === '/' + l || path.startsWith('/' + l + '/')));
         if (!prefixed) {
           let want = localStorage.getItem('locale');
@@ -44,7 +45,7 @@ const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
             want = codes.find((l) => l !== def && (langs.some((x) => x === l || x.startsWith(l + '-')) || (regions[l] || []).includes(tz)));
           }
-          if (want && want !== def && codes.includes(want)) location.replace('/' + want + (path === '/' ? '' : path) + location.search + location.hash);
+          if (want && want !== def && codes.includes(want)) location.replace(base + '/' + want + (path === '/' ? '' : path) + location.search + location.hash);
         }
       } catch {}
     </script>
