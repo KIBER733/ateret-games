@@ -9,7 +9,7 @@ import Button from './button.astro';
 <section class="join">
   <div class="join__content">
     <h2 class="join__title">{join.title}</h2>
-    <Button label={join.button.label} />
+    <Button label={join.button.label} data-form="join" />
   </div>
   <Image class="join__character" src={join.character.src} alt={join.character.alt} widths={[720, 1080]} sizes="1080px" />
 </section>

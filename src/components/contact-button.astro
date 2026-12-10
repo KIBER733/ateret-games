@@ -16,8 +16,8 @@ const svg = arc
   );
 ---
 
-<!-- Поки нічого не відкриває; далі — форма Contact us -->
-<button class="contact" type="button" aria-label={contact.label} set:html={svg} />
+<!-- Відкриває форму заявки (партнерство) -->
+<button class="contact" type="button" data-form="partner" aria-label={contact.label} set:html={svg} />
 
 <style>
   .contact {

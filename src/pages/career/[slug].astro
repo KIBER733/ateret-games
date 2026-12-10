@@ -40,8 +40,7 @@ const salary = jobSalary(job, career);
         </section>
       ))}
     </div>
-    <!-- TODO: Join team — дія з'явиться пізніше -->
-    <Button label={career.button.label} />
+    <Button label={career.button.label} data-form="join" data-job={job.title} />
   </main>
   <Footer />
 </Layout>

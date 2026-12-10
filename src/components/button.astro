@@ -1,15 +1,17 @@
 ---
 import frame from '../assets/ui/button-frame.png';
 
-interface Props { label: string; href?: string }
-const { label, href } = Astro.props;
+// type — для кнопки відправки форми; решта атрибутів (data-*) передається як є
+interface Props { label: string; href?: string; type?: 'button' | 'submit'; [attr: `data-${string}`]: string | undefined }
+const { label, href, type = 'button', ...attrs } = Astro.props;
 const Tag = href ? 'a' : 'button';
 ---
 
 <Tag
   class="button"
   href={href}
-  type={href ? undefined : 'button'}
+  type={href ? undefined : type}
+  {...attrs}
   target={href?.startsWith('http') ? '_blank' : undefined}
   rel={href?.startsWith('http') ? 'noopener noreferrer' : undefined}
 >

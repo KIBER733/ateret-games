@@ -1,0 +1,333 @@
+---
+import IconButton from './icon-button.astro';
+import Button from './button.astro';
+import close from '../assets/ui/ic-close.svg';
+import chevron from '../assets/ui/ic-chevron-down.svg?raw';
+import attach from '../assets/ui/ic-attach.svg?raw';
+import formAll, { CV_MAX_MB, CV_TYPES } from '../content/form';
+import { getLocale, localize } from '../i18n';
+
+const locale = getLocale(Astro.url);
+const f = formAll[locale];
+const types = Object.entries(f.types);
+const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].join(',');
+---
+
+<!-- Форма заявки (модалка). Відкривається будь-яким елементом з data-form="partner|join" (+ data-job="назва вакансії") -->
+<dialog class="form-modal" aria-labelledby="form-title">
+  <div class="form-modal__box">
+    <div class="form-modal__close"><IconButton icon={close} label={f.close} /></div>
+
+    <form class="form" novalidate data-errors={JSON.stringify(f.errors)} data-max={CV_MAX_MB} data-types={CV_TYPES.join(',')} data-sending={f.sending}>
+      <div class="form__head">
+        <h2 class="form__title" id="form-title">{f.title}</h2>
+        <p class="form__text">{f.description}</p>
+      </div>
+
+      <input type="hidden" name="type" value={types[0][0]} />
+      <div class="dropdown">
+        <button class="dropdown__toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label={f.typeLabel}>
+          <span class="dropdown__value">{types[0][1]}</span>
+          <span class="dropdown__icon" set:html={chevron} />
+        </button>
+        <ul class="dropdown__list" role="listbox" aria-label={f.typeLabel} hidden>
+          {types.map(([key, label]) => <li class="dropdown__option" role="option" tabindex="0" data-value={key}>{label}</li>)}
+        </ul>
+      </div>
+
+      <label class="field">
+        <input class="field__input" name="name" type="text" autocomplete="name" maxlength="100" placeholder={f.fields.name} aria-label={f.fields.name} />
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <label class="field">
+        <input class="field__input" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder={f.fields.email} aria-label={f.fields.email} />
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <label class="field">
+        <input class="field__input" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder={f.fields.phone} aria-label={f.fields.phone} />
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <label class="field" data-only="partner">
+        <input class="field__input" name="company" type="text" autocomplete="organization" maxlength="100" placeholder={f.fields.company} aria-label={f.fields.company} />
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <label class="field" data-only="join">
+        <input class="field__input" name="job" type="text" maxlength="100" placeholder={f.fields.job} aria-label={f.fields.job} />
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <!-- Резюме: стандартний вибір файлу з комп'ютера; поле лише стилізоване -->
+      <label class="field" data-only="join">
+        <input class="field__file-input" name="cv" type="file" accept={accept} aria-label={f.fields.cv} />
+        <span class="field__input field__file">
+          <span class="field__file-name" data-placeholder={f.fields.cv}>{f.fields.cv}</span>
+          <span class="field__file-icon" set:html={attach} />
+        </span>
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+      <label class="field">
+        <textarea class="field__input field__input--area" name="message" rows="3" maxlength="2000" placeholder={f.fields.message} aria-label={f.fields.message}></textarea>
+        <span class="field__error" aria-live="polite"></span>
+      </label>
+
+      <p class="form__status" role="alert"></p>
+      <Button label={f.submit} type="submit" />
+      <p class="form__policy">{f.policy.text}<a class="link-brand" href={localize(f.policy.href, locale)}>{f.policy.link}</a></p>
+    </form>
+
+    <!-- Form Success -->
+    <div class="form-success" hidden>
+      <div class="form__head">
+        <h2 class="form__title">{f.success.title}</h2>
+        <p class="form__text">{f.success.text}</p>
+      </div>
+      <Button label={f.success.button} data-form-close="" />
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .form-modal {
+    width: min(var(--form-width), calc(100% - 2 * var(--page-pad)));
+    max-width: none;
+    max-height: calc(100dvh - 2 * var(--page-pad));
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-200);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .form-modal::backdrop { background: var(--color-500-50); backdrop-filter: blur(10px); }
+  .form-modal__box {
+    position: relative;
+    padding: var(--space-40);
+    background: var(--color-400);
+    border: 1px solid var(--color-300);
+    box-shadow: var(--shadow);
+  }
+  .form-modal__close { position: absolute; top: var(--space-10); right: var(--space-10); z-index: 1; }
+
+  .form, .form-success { display: flex; flex-direction: column; align-items: center; gap: var(--space-20); }
+  .form[hidden], .form-success[hidden] { display: none; }
+  .form__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-10); text-align: center; }
+  .form__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-form-title);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+  }
+  .form__text { margin: 0; font-size: var(--fs-form-text); line-height: var(--lh-body); }
+  .form__policy { margin: 0; font-size: var(--fs-caption); line-height: var(--lh-body); text-align: center; }
+  .form__status { margin: 0; font-size: var(--fs-caption); color: var(--color-error); text-align: center; }
+  .form__status:empty { display: none; }
+
+  /* Dropdown (UI Kit) */
+  .dropdown { width: 100%; }
+  .dropdown__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-10);
+    width: 100%;
+    padding: var(--space-10);
+    border: 0;
+    border-bottom: 1px solid var(--color-brand);
+    background: var(--color-400);
+    color: var(--color-200);
+    font: inherit;
+    font-size: var(--fs-input);
+    line-height: var(--lh-input);
+    text-align: left;
+  }
+  .dropdown__value { flex: 1; }
+  .dropdown__icon { display: flex; width: var(--icon-24); height: var(--icon-24); color: var(--color-200); transition: color 0.2s, transform 0.2s; }
+  .dropdown__icon :global(svg) { width: 100%; height: 100%; }
+  .dropdown__toggle:hover .dropdown__icon { color: var(--color-brand); }
+  .dropdown__toggle[aria-expanded='true'] .dropdown__icon { transform: rotate(180deg); }
+  .dropdown__list { margin: 0; padding: 0; list-style: none; }
+  .dropdown__option { padding: var(--space-10); font-size: var(--fs-input); line-height: var(--lh-input); cursor: pointer; outline: none; }
+  .dropdown__option:hover, .dropdown__option:focus-visible { background: var(--color-brand); color: var(--color-400); }
+
+  /* Input (UI Kit): Default / Hover / Typing / Filled / Error */
+  .field { position: relative; display: flex; flex-direction: column; gap: var(--space-10); width: 100%; }
+  .field[hidden] { display: none; }
+  .field__input {
+    width: 100%;
+    padding: var(--input-pad-y) var(--space-10);
+    border: 0;
+    border-bottom: 1px solid var(--color-300);
+    border-radius: 0;
+    background: var(--color-400);
+    color: var(--color-100);
+    caret-color: var(--color-brand);
+    font: inherit;
+    font-size: var(--fs-input);
+    line-height: var(--lh-input);
+    outline: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .field__input::placeholder { color: var(--color-300); }
+  .field__input--area { resize: vertical; min-height: calc(3 * var(--lh-input) + 2 * var(--input-pad-y)); }
+  .field__input:hover, .field__input:focus { border-color: var(--color-brand); }
+  .field__input:not(:placeholder-shown):not(:focus) { color: var(--color-brand); }
+  .field__input:read-only:not(.field__file) { color: var(--color-200); }
+
+  .field__file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .field__file { display: flex; align-items: center; gap: var(--space-10); color: var(--color-300); cursor: pointer; }
+  .field__file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .field__file-icon { display: flex; width: var(--icon-24); height: var(--icon-24); color: var(--color-200); }
+  .field__file-icon :global(svg) { width: 100%; height: 100%; }
+  .field__file-input:focus-visible + .field__file { border-color: var(--color-brand); }
+  .field.has-file .field__file { color: var(--color-brand); }
+
+  .field.is-error .field__input, .field.is-error .field__file { border-color: var(--color-error); color: var(--color-error); }
+  .field__error { padding-inline: var(--space-10); font-size: var(--fs-caption); line-height: var(--lh-body); color: var(--color-error); }
+  .field__error:empty { display: none; }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+
+  type Type = 'partner' | 'join';
+  const dialog = document.querySelector<HTMLDialogElement>('.form-modal')!;
+  const box = dialog.querySelector<HTMLElement>('.form-modal__box')!;
+  const form = dialog.querySelector<HTMLFormElement>('.form')!;
+  const success = dialog.querySelector<HTMLElement>('.form-success')!;
+  const status = form.querySelector<HTMLElement>('.form__status')!;
+  const submitLabel = form.querySelector<HTMLElement>('[type="submit"] .button__label')!;
+  const submitText = submitLabel.textContent!;
+  const errors: Record<string, string> = JSON.parse(form.dataset.errors!);
+  const MAX_BYTES = Number(form.dataset.max) * 1024 * 1024;
+  const CV_TYPES = form.dataset.types!.split(',');
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+  // --- Тип заявки (Dropdown) ---
+  const toggle = form.querySelector<HTMLButtonElement>('.dropdown__toggle')!;
+  const list = form.querySelector<HTMLElement>('.dropdown__list')!;
+  const options = [...list.querySelectorAll<HTMLElement>('.dropdown__option')];
+  const setOpen = (open: boolean) => {
+    list.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) (options.find((o) => o.dataset.value === field('type').value) ?? options[0]).focus();
+  };
+  const setType = (type: Type) => {
+    field('type').value = type;
+    const option = options.find((o) => o.dataset.value === type)!;
+    toggle.querySelector('.dropdown__value')!.textContent = option.textContent;
+    options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+    // Поля іншого типу ховаємо і вимикаємо (не валідуються й не відправляються)
+    form.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => {
+      const on = el.dataset.only === type;
+      el.hidden = !on;
+      el.querySelectorAll<HTMLInputElement>('input, textarea').forEach((input) => (input.disabled = !on));
+    });
+  };
+  const choose = (o: HTMLElement) => { setType(o.dataset.value as Type); setOpen(false); toggle.focus(); };
+  toggle.addEventListener('click', () => setOpen(list.hidden));
+  options.forEach((o, i) => {
+    o.addEventListener('click', () => choose(o));
+    o.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(o); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); options[(i + 1) % options.length].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); options[(i - 1 + options.length) % options.length].focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); toggle.focus(); }
+    });
+  });
+  dialog.addEventListener('click', (e) => { if (!(e.target as Element).closest('.dropdown')) setOpen(false); });
+
+  // --- Валідація ---
+  const digits = (v: string) => v.replace(/\D/g, '').length;
+  const rules: Record<string, (v: string, el: HTMLInputElement) => string> = {
+    name: (v) => (!v ? errors.required : /^\p{L}[\p{L}\p{M}'’.\s-]*\p{L}$/u.test(v) ? '' : errors.name),
+    email: (v) => (!v ? errors.required : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : errors.email),
+    phone: (v) => (!v ? errors.required : /^\+?[\d\s()-]+$/.test(v) && digits(v) >= 7 && digits(v) <= 15 ? '' : errors.phone),
+    cv: (_, el) => {
+      const file = el.files?.[0];
+      if (!file) return errors.cvRequired;
+      if (!CV_TYPES.some((ext) => file.name.toLowerCase().endsWith(ext))) return errors.cvType;
+      return file.size > MAX_BYTES ? errors.cvSize : '';
+    },
+  };
+  const validate = (el: HTMLInputElement) => {
+    const rule = rules[el.name];
+    if (!rule || el.disabled) return true;
+    const msg = rule(el.value.trim(), el);
+    const box = el.closest('.field')!;
+    box.classList.toggle('is-error', !!msg);
+    box.querySelector('.field__error')!.textContent = msg;
+    el.setAttribute('aria-invalid', String(!!msg));
+    return !msg;
+  };
+  const inputs = [...form.querySelectorAll<HTMLInputElement>('.field input, .field textarea')];
+  inputs.forEach((el) => {
+    // Помилка — після виходу з поля; виправлення прибирає її одразу під час введення
+    el.addEventListener('blur', () => el.value && validate(el));
+    el.addEventListener('input', () => el.closest('.field')!.classList.contains('is-error') && validate(el));
+  });
+
+  // Резюме: показуємо назву файлу і одразу перевіряємо формат і розмір
+  const cv = field('cv');
+  const cvName = form.querySelector<HTMLElement>('.field__file-name')!;
+  const showFile = () => {
+    const file = cv.files?.[0];
+    cvName.textContent = file ? file.name : cvName.dataset.placeholder!;
+    cv.closest('.field')!.classList.toggle('has-file', !!file);
+  };
+  cv.addEventListener('change', () => { showFile(); validate(cv); });
+
+  // TODO: підключити відправку (бекенд / сервіс форм). Поки — імітація успішної відправки
+  const send = (data: FormData) => new Promise<void>((resolve) => setTimeout(resolve, 600, data));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    status.textContent = '';
+    const invalid = inputs.filter((el) => !validate(el));
+    if (invalid.length) return invalid[0].focus();
+    const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    button.disabled = true;
+    submitLabel.textContent = form.dataset.sending!;
+    try {
+      await send(new FormData(form));
+      form.hidden = true;
+      success.hidden = false;
+      success.querySelector<HTMLElement>('.button')!.focus();
+    } catch {
+      status.textContent = errors.send;
+    } finally {
+      button.disabled = false;
+      submitLabel.textContent = submitText;
+    }
+  });
+
+  // --- Відкриття / закриття ---
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const open = (type: Type, job?: string) => {
+    form.reset();
+    inputs.forEach((el) => { el.closest('.field')!.classList.remove('is-error'); el.removeAttribute('aria-invalid'); });
+    form.querySelectorAll('.field__error').forEach((el) => (el.textContent = ''));
+    status.textContent = '';
+    showFile();
+    form.hidden = false;
+    success.hidden = true;
+    setOpen(false);
+    setType(type);
+    // Назва вакансії підставляється автоматично і не редагується
+    field('job').value = job ?? '';
+    field('job').readOnly = !!job;
+    dialog.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    if (!reduce.matches) gsap.fromTo(box, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' });
+  };
+  dialog.addEventListener('close', () => (document.documentElement.style.overflow = ''));
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.querySelectorAll('.form-modal__close .icon-button, [data-form-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as Element).closest<HTMLElement>('[data-form]');
+    if (!trigger) return;
+    e.preventDefault();
+    open(trigger.dataset.form === 'join' ? 'join' : 'partner', trigger.dataset.job);
+  });
+</script>

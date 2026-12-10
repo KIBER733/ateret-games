@@ -7,6 +7,7 @@ import ContactButton from '../components/contact-button.astro';
 import CookieBanner from '../components/cookie-banner.astro';
 import Preloader from '../components/preloader.astro';
 import Reveal from '../components/reveal.astro';
+import ContactForm from '../components/contact-form.astro';
 
 // image/description/type — для OG-тегів (прев'ю при шерингу в соцмережах)
 interface Props { title?: string; description?: string; image?: ImageMetadata; type?: 'website' | 'article' }
@@ -65,5 +66,6 @@ const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
     <ContactButton />
     <CookieBanner />
     <Reveal />
+    <ContactForm />
   </body>
 </html>

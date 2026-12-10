@@ -40,6 +40,10 @@
   --fs-button: 18px;
   --fs-input: 14px;
   --fs-caption: 12px;
+  --fs-form-title: 40px; /* Subtitle/Desktop — заголовок форми (однаковий на мобільних) */
+  --fs-form-text: 18px; /* опис форми (Body/Desktop) */
+  --form-width: 600px;
+  --input-pad-y: 14px; /* Input: 14px зверху/знизу, 10px з боків */
 
   --lh-heading: 0.9;
   --lh-body: 1.2;
