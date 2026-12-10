@@ -1,5 +1,7 @@
 // Форма заявки (Figma: Desktop - Form / Become a Partner, Join team, Form Success; Figma Variables → Form, Inputs)
 // type: 'partner' — партнерство, 'join' — у команду (з вакансії назва підставляється автоматично)
+// Forminit: Form ID з app.forminit.com (Form Settings → режим Public). Порожньо — відправка лише імітується
+export const FORMINIT_ID = 'kjy016efbq2';
 export const CV_MAX_MB = 2;
 export const CV_TYPES = ['.pdf', '.doc', '.docx'];
 
@@ -31,6 +33,7 @@ export default {
       cvType: 'Only PDF or DOC files are allowed',
       cvSize: 'File is larger than 2 MB',
       send: 'Something went wrong. Please try again later',
+      wait: 'Please wait a few seconds and try again',
     },
     success: { title: 'Thanks!', text: 'We will contact you soon', button: 'OK' },
   },
@@ -61,6 +64,7 @@ export default {
       cvType: 'Дозволені лише файли PDF або DOC',
       cvSize: 'Файл більший за 2 МБ',
       send: 'Щось пішло не так. Спробуйте, будь ласка, пізніше',
+      wait: 'Зачекайте кілька секунд і спробуйте ще раз',
     },
     success: { title: 'Дякуємо!', text: 'Незабаром ми з Вами зв’яжемося', button: 'Гаразд' },
   },
