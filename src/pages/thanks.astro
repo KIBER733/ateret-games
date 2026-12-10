@@ -1,0 +1,47 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/navbar.astro';
+import Button from '../components/button.astro';
+import thanksAll from '../content/thanks';
+import { getLocale, localize } from '../i18n';
+const locale = getLocale(Astro.url);
+const thanks = thanksAll[locale];
+---
+
+<Layout title={thanks.title}>
+  <Navbar />
+  <main class="thanks">
+    <h1 class="thanks__title">{thanks.title}</h1>
+    <p class="thanks__text">{thanks.text}</p>
+    <Button label={thanks.button.label} href={localize(thanks.button.href, locale)} />
+  </main>
+</Layout>
+
+<style>
+  .thanks {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-20);
+    min-height: calc(100vh - 2 * var(--header-height));
+    padding: 0 var(--page-pad) var(--header-height);
+  }
+  .thanks__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-h1);
+    font-weight: 400;
+    line-height: var(--lh-heading);
+    color: var(--color-brand);
+  }
+  .thanks__text {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--fs-subtitle);
+    line-height: var(--lh-heading);
+    letter-spacing: var(--ls-heading);
+    color: var(--color-100);
+    text-align: center;
+  }
+</style>

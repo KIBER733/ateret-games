@@ -4,7 +4,7 @@ import Button from './button.astro';
 import close from '../assets/ui/ic-close.svg';
 import chevron from '../assets/ui/ic-chevron-down.svg?raw';
 import attach from '../assets/ui/ic-attach.svg?raw';
-import formAll, { CV_MAX_MB, CV_TYPES, FORMINIT_ID } from '../content/form';
+import formAll, { CV_MAX_MB, CV_TYPES, FORMINIT_ID, SCRIPT_URL } from '../content/form';
 import { getLocale, localize } from '../i18n';
 
 const locale = getLocale(Astro.url);
@@ -18,15 +18,15 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   <div class="form-modal__box">
     <div class="form-modal__close"><IconButton icon={close} label={f.close} /></div>
 
-    <form class="form" novalidate data-errors={JSON.stringify(f.errors)} data-max={CV_MAX_MB} data-types={CV_TYPES.join(',')} data-sending={f.sending} data-endpoint={FORMINIT_ID && `https://forminit.com/f/${FORMINIT_ID}`}>
+    <form class="form" novalidate data-errors={JSON.stringify(f.errors)} data-max={CV_MAX_MB} data-types={CV_TYPES.join(',')} data-sending={f.sending} data-endpoint={FORMINIT_ID && `https://forminit.com/f/${FORMINIT_ID}`} data-script={SCRIPT_URL} data-thanks={localize('/thanks', locale)}>
       <div class="form__head">
         <h2 class="form__title" id="form-title">{f.title}</h2>
         <p class="form__text">{f.description}</p>
       </div>
 
       <input type="hidden" name="type" value={types[0][0]} />
-      <!-- Honeypot Forminit: боти заповнюють — заявка йде в спам -->
-      <input type="hidden" name="_gotcha" />
+      <!-- Пастка від спаму: людина поле не бачить, бот заповнює — заявка не зберігається -->
+      <input class="form__trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <div class="dropdown">
         <button class="dropdown__toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label={f.typeLabel}>
           <span class="dropdown__value">{types[0][1]}</span>
@@ -75,15 +75,6 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
       <Button label={f.submit} type="submit" />
       <p class="form__policy">{f.policy.text}<a class="link-brand" href={localize(f.policy.href, locale)}>{f.policy.link}</a></p>
     </form>
-
-    <!-- Form Success -->
-    <div class="form-success" hidden>
-      <div class="form__head">
-        <h2 class="form__title">{f.success.title}</h2>
-        <p class="form__text">{f.success.text}</p>
-      </div>
-      <Button label={f.success.button} data-form-close="" />
-    </div>
   </div>
 </dialog>
 
@@ -109,8 +100,8 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   }
   .form-modal__close { position: absolute; top: var(--space-10); right: var(--space-10); z-index: 1; }
 
-  .form, .form-success { display: flex; flex-direction: column; align-items: center; gap: var(--space-20); }
-  .form[hidden], .form-success[hidden] { display: none; }
+  .form { display: flex; flex-direction: column; align-items: center; gap: var(--space-20); }
+  .form__trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .form__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-10); text-align: center; }
   .form__title {
     margin: 0;
@@ -196,7 +187,6 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   const dialog = document.querySelector<HTMLDialogElement>('.form-modal')!;
   const box = dialog.querySelector<HTMLElement>('.form-modal__box')!;
   const form = dialog.querySelector<HTMLFormElement>('.form')!;
-  const success = dialog.querySelector<HTMLElement>('.form-success')!;
   const status = form.querySelector<HTMLElement>('.form__status')!;
   const submitLabel = form.querySelector<HTMLElement>('[type="submit"] .button__label')!;
   const submitText = submitLabel.textContent!;
@@ -279,13 +269,14 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   };
   cv.addEventListener('change', () => { showFile(); validate(cv); });
 
-  // Відправка на Forminit: поля з префіксами fi-{тип}-{назва}, файл — fi-file-*. Без ID — лише імітація
-  const send = async (data: FormData) => {
+  // Заявка йде паралельно у Forminit (усі поля + резюме) і в Google Apps Script (таблиця + Telegram).
+  // Успіх — якщо прийняв хоча б один сервіс
+  const sendForminit = async (data: FormData, service: string) => {
     const endpoint = form.dataset.endpoint;
-    if (!endpoint) return new Promise<void>((resolve) => setTimeout(resolve, 600));
+    if (!endpoint) return;
     const body = new FormData();
     const add = (key: string, value: FormDataEntryValue | null) => value && body.append(key, value);
-    add('fi-text-type', toggle.querySelector('.dropdown__value')!.textContent);
+    add('fi-text-type', service);
     add('fi-sender-fullName', data.get('name'));
     add('fi-sender-email', data.get('email'));
     add('fi-text-phone', data.get('phone')); // text, а не sender-phone: той вимагає формат E.164
@@ -296,12 +287,38 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
     if (cvFile instanceof File && cvFile.size) body.append('fi-file-cv', cvFile);
     add('fi-url-page', location.href);
     add('fi-text-language', document.documentElement.lang);
-    body.append('_gotcha', String(data.get('_gotcha') ?? ''));
+    body.append('_gotcha', String(data.get('website') ?? ''));
     // Accept: JSON — інакше Forminit відповідає HTML-сторінкою
     const res = await fetch(endpoint, { method: 'POST', body, headers: { Accept: 'application/json' } });
     const json = await res.json().catch(() => ({}));
     if (res.status === 429) throw new Error('wait');
     if (!res.ok || !json.success) throw new Error(json.error ?? `Forminit ${res.status}`);
+  };
+  // text/plain — «простий» запит без CORS-preflight, який Apps Script не обробляє
+  const sendScript = async (data: FormData, service: string) => {
+    const endpoint = form.dataset.script;
+    if (!endpoint) return;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        name: String(data.get('name')).trim(),
+        phone: String(data.get('phone')).trim(),
+        service,
+        website: String(data.get('website') ?? ''),
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!json.ok) throw new Error(json.error ?? `Apps Script ${res.status}`);
+  };
+  const send = async (data: FormData) => {
+    if (!form.dataset.endpoint && !form.dataset.script) return new Promise<void>((resolve) => setTimeout(resolve, 600));
+    const job = String(data.get('job') ?? '').trim();
+    const service = toggle.querySelector('.dropdown__value')!.textContent! + (job ? `: ${job}` : '');
+    const results = await Promise.allSettled([sendForminit(data, service), sendScript(data, service)]);
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    failed.forEach((r) => console.error(r.reason));
+    if (failed.length === results.length) throw failed[0].reason;
   };
 
   form.addEventListener('submit', async (e) => {
@@ -314,13 +331,11 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
     submitLabel.textContent = form.dataset.sending!;
     try {
       await send(new FormData(form));
-      form.hidden = true;
-      success.hidden = false;
-      success.querySelector<HTMLElement>('.button')!.focus();
+      // Успіх — на сторінку подяки (кнопка лишається вимкненою до переходу)
+      location.href = form.dataset.thanks!;
     } catch (err) {
       console.error(err);
       status.textContent = (err as Error).message === 'wait' ? errors.wait : errors.send;
-    } finally {
       button.disabled = false;
       submitLabel.textContent = submitText;
     }
@@ -330,12 +345,12 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const open = (type: Type, job?: string) => {
     form.reset();
+    form.querySelector<HTMLButtonElement>('[type="submit"]')!.disabled = false; // після «Назад» зі сторінки подяки
+    submitLabel.textContent = submitText;
     inputs.forEach((el) => { el.closest('.field')!.classList.remove('is-error'); el.removeAttribute('aria-invalid'); });
     form.querySelectorAll('.field__error').forEach((el) => (el.textContent = ''));
     status.textContent = '';
     showFile();
-    form.hidden = false;
-    success.hidden = true;
     setOpen(false);
     setType(type);
     // Назва вакансії підставляється автоматично і не редагується
@@ -347,7 +362,7 @@ const accept = [...CV_TYPES, 'application/pdf', 'application/msword', 'applicati
   };
   dialog.addEventListener('close', () => (document.documentElement.style.overflow = ''));
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.querySelectorAll('.form-modal__close .icon-button, [data-form-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+  dialog.querySelectorAll('.form-modal__close .icon-button').forEach((b) => b.addEventListener('click', () => dialog.close()));
 
   document.addEventListener('click', (e) => {
     const trigger = (e.target as Element).closest<HTMLElement>('[data-form]');

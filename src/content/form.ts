@@ -2,6 +2,8 @@
 // type: 'partner' — партнерство, 'join' — у команду (з вакансії назва підставляється автоматично)
 // Forminit: Form ID з app.forminit.com (Form Settings → режим Public). Порожньо — відправка лише імітується
 export const FORMINIT_ID = 'kjy016efbq2';
+// Google Apps Script (таблиця «Заявки» + Telegram): URL веб-застосунку /exec
+export const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwM7UHDRCnkPdXicGlwBVo5nng71DIaxciwGqEM4tTwz8Cu-b_kqqdGnQAsuf-G9vXp/exec';
 export const CV_MAX_MB = 2;
 export const CV_TYPES = ['.pdf', '.doc', '.docx'];
 
@@ -35,7 +37,6 @@ export default {
       send: 'Something went wrong. Please try again later',
       wait: 'Please wait a few seconds and try again',
     },
-    success: { title: 'Thanks!', text: 'We will contact you soon', button: 'OK' },
   },
   uk: {
     title: 'Форма заявки',
@@ -66,6 +67,5 @@ export default {
       send: 'Щось пішло не так. Спробуйте, будь ласка, пізніше',
       wait: 'Зачекайте кілька секунд і спробуйте ще раз',
     },
-    success: { title: 'Дякуємо!', text: 'Незабаром ми з Вами зв’яжемося', button: 'Гаразд' },
   },
 };
