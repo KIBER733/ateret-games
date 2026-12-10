@@ -24,9 +24,9 @@ body::before {
 img { max-width: 100%; height: auto; display: block; }
 
 /* Кастомний курсор з UI Kit: arrow за замовчуванням, hand на посиланнях і кнопках */
-html { cursor: url('/cursors/arrow.png') 20 20, auto; }
+html { cursor: url('../assets/ui/cursor-arrow.png') 20 20, auto; }
 a, button, [role='button'], label[for], select, summary {
-  cursor: url('/cursors/hand.png') 20 17, pointer;
+  cursor: url('../assets/ui/cursor-hand.png') 20 17, pointer;
 }
 
 /* Вибір користувача: системний курсор (звичайна біла стрілка і рука) */
@@ -42,3 +42,6 @@ html[data-cursor='system'] :is(a, button, [role='button'], label[for], select, s
 }
 .link-brand:hover,
 .link-brand:focus-visible { background-position: left bottom; background-size: 100% var(--stroke-width); }
+
+/* Плавний перехід між сторінками (cross-document View Transitions) */
+@view-transition { navigation: auto; }

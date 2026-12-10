@@ -303,9 +303,31 @@ function program(gl: WebGL2RenderingContext, frag: string) {
   return { p, u };
 }
 
+// WebGL створюється лише при першому наведенні/натисканні: без компіляції шейдерів під час завантаження сторінки
+// Браузер тримає ~16 WebGL-контекстів: якщо найстаріший відібрано — замінюємо полотно новим і знову чекаємо наведення
 export function initButtonShader(trigger: HTMLElement, canvas: HTMLCanvasElement) {
+  const first = () => {
+    trigger.removeEventListener('pointerenter', first);
+    trigger.removeEventListener('pointerdown', first);
+    setup(trigger, canvas, () => {
+      const fresh = canvas.cloneNode() as HTMLCanvasElement;
+      canvas.replaceWith(fresh);
+      initButtonShader(trigger, fresh);
+    })?.();
+  };
+  trigger.addEventListener('pointerenter', first);
+  trigger.addEventListener('pointerdown', first);
+}
+
+function setup(trigger: HTMLElement, canvas: HTMLCanvasElement, onLost: () => void) {
   const gl = canvas.getContext('webgl2', { premultipliedAlpha: false });
   if (!gl) return;
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    cancelAnimationFrame(raf);
+    onLost();
+  }, { once: true });
   const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
 
   const main = program(gl, FRAG_MAIN);
@@ -418,7 +440,10 @@ export function initButtonShader(trigger: HTMLElement, canvas: HTMLCanvasElement
   // Рендеримо лише під час hover (+ час на згасання)
   let stopTimer = 0;
   const startRender = () => {
+    if (lost) return;
     clearTimeout(stopTimer);
+    // Кнопка могла бути прихована (кукі-банер, форма) — підганяємо полотно під реальний розмір
+    if (Math.round(canvas.clientWidth * dpr) !== w || Math.round(canvas.clientHeight * dpr) !== h) resize();
     mouse.hover = 1;
     if (!raf) { prevT = 0; raf = requestAnimationFrame(frame); }
   };
@@ -430,4 +455,5 @@ export function initButtonShader(trigger: HTMLElement, canvas: HTMLCanvasElement
     last = { x: -999, y: -999 };
     stopTimer = window.setTimeout(() => { cancelAnimationFrame(raf); raf = 0; }, 400);
   });
+  return startRender;
 }

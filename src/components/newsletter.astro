@@ -3,12 +3,13 @@ import gameAll from '../content/game';
 import { t } from '../i18n';
 const game = t(gameAll, Astro.url);
 import Button from './button.astro';
+import { Image } from 'astro:assets';
 
 const { title, text, placeholder, button, background } = game.newsletter;
 ---
 
 <section class="newsletter">
-  <img class="newsletter__bg" src={background.src} alt="" aria-hidden="true" />
+  <Image class="newsletter__bg" src={background} alt="" aria-hidden="true" widths={[768, 1440, 1920]} sizes="100vw" loading="lazy" />
   <h2 class="newsletter__title">{title}</h2>
   <p class="newsletter__text">{text}</p>
   <!-- Підписка поки не працює: форма лише зверстана -->

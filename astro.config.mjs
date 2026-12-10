@@ -4,4 +4,6 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://kiber733.github.io',
   base: '/ateret-games',
+  // Сторінки завантажуються заздалегідь при наведенні на посилання — переходи миттєві
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 });

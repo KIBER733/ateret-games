@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import IconButton from './icon-button.astro';
 import lightboxAll from '../content/lightbox';
 import { t } from '../i18n';
@@ -13,6 +13,8 @@ interface Props { images: { src: ImageMetadata; alt: string }[]; label: string }
 const { images, label } = Astro.props;
 // Групу повторюємо, щоб вона була ширшою за екран (при малій кількості зображень)
 const reps = Math.max(1, Math.ceil(2560 / (740 * images.length)));
+// Lightbox — стиснений WebP замість оригінального PNG
+const full = await Promise.all(images.map(async (img) => ({ src: (await getImage({ src: img.src, width: 1920, format: 'webp' })).src, alt: img.alt })));
 const group = Array.from({ length: reps }, () => images).flat();
 ---
 
@@ -43,7 +45,7 @@ const group = Array.from({ length: reps }, () => images).flat();
       <IconButton icon={next} label={lightbox.next} />
     </div>
   </dialog>
-  <script is:inline type="application/json" class="carousel__data" set:html={JSON.stringify(images.map((img) => ({ src: img.src.src, alt: img.alt })))} />
+  <script is:inline type="application/json" class="carousel__data" set:html={JSON.stringify(full)} />
 </div>
 
 <style>
